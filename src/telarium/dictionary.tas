@@ -1,0 +1,97 @@
+; Match dictionary stems against the current token. Respect the tag bytes
+; between entries. The original parser retains control of grammar.
+
+; $4d94 after the original vocabulary bucket loader, before tag decoding.
+; FP-17 = software SP. Offsets +2=input length, +4=bucket pointer,
+; +11=exclusive end, +25=input pointer. Leave original ambiguity handling.
+fastmatch
+ ldy #4
+ lda ($04),y
+ sta $50
+ iny
+ lda ($04),y
+ sta $51
+ ldy #25
+ lda ($04),y
+ sta $52
+ iny
+ lda ($04),y
+ sta $53
+ ldy #2
+ lda ($04),y
+ sta $54
+nextstem
+ ldy #11
+ lda $50
+ cmp ($04),y
+ iny
+ lda $51
+ sbc ($04),y
+ bcs nomatch
+ ldy #0
+ lda ($50),y
+ sta $55
+ inc $50
+ bne +
+ inc $51
++
+- lda ($52),y
+ jsr fold
+ sta $56
+ lda ($50),y
+ jsr fold
+ cmp $56
+ bne matched
+ iny
+ bne -
+matched
+ sty $56
+ clc
+ lda $50
+ adc $55
+ sta $50
+ bcc +
+ inc $51
++ lda $56
+ cmp $55
+ bcc skiptags
+ cmp #4
+ bcs accept
+ cmp $54
+ bcc skiptags
+accept
+ ldy #4
+ lda $50
+ sta ($04),y
+ iny
+ lda $51
+ sta ($04),y
+ lda #1
+ bne matchret
+skiptags
+ ldy #1
+- lda ($50),y
+ tax
+ clc
+ lda $50
+ adc #2
+ sta $50
+ bcc +
+ inc $51
++ txa
+ bpl -
+ jmp nextstem
+nomatch
+ lda #0
+matchret
+ sta $0a
+ lda #0
+ sta $0b
+ rts
+fold
+ cmp #$61
+ bcc +
+ cmp #$7b
+ bcs +
+ sbc #$1f
++ rts

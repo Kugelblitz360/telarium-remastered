@@ -1,0 +1,325 @@
+; Each glyph uses eight bytes, four two-bit pixels per row. Retain the
+; text identity separately from pixels so F1 can redraw surviving cells.
+
+; Sparse overlay. $01=4 during bitmap writes, $01=6 during input.
+; Keep a character tag per screen cell in RAM behind CIA and cartridge I/O.
+*=$08f3
+ jsr clear
+*=$0aa9
+ jsr getkey
+*=$0ab5
+ jmp available
+*=$0b26
+ jsr emit
+ jmp $0b3b
+; Only this stub enables I/O. Called with Y=0, A=core ink.
+putcolor
+ sei
+ inc $01
+ inc $01
+ sta ($56),y
+ dec $01
+ dec $01
+ cli
+ rts
+.cerror * > $0b3b,"ink stub"
+*=$0c34
+ jmp scroll
+*=$0ca3
+ jsr blank
+ jmp $0ca9
+*=$0cab
+ jsr fillblank
+ jmp $0cb5
+; Cached picture row, $01=$33. Invalidate only the cells being drawn.
+*=$3c6c
+forget
+ lda $a3
+ ora #4
+ sta $a3
+ ldy $a8
+ lda #0
+- dey
+ sta ($a2),y
+ bne -
+ lda $a3
+ and #$fb
+ sta $a3
+ rts
+.cerror * > $3c8d,"forget"
+*=$3db9
+getkey
+ jsr $ffe4
+ cmp #$85
+ beq toggle
+ cmp #0
+ rts
+; Switch lettering without reissuing the current room command.
+toggle
+ lda $01
+ pha
+ lda #4
+ sta $01
+ jsr redraw
+ pla
+ sta $01
+ lda #0
+ rts
+clear
+ jsr $09c8
+ jmp emptytags
+.cerror * > $3de4,"input stub"
+
+*=$3e29
+available
+ lda $c6
+ beq +
+ lda $0277
+ cmp #$85
+ bne +
+ jsr getkey
++ lda $c6
+ jmp $0aae
+.cerror * > $3e51,"key handler"
+; Bank 0 ROMH. Write through character ROM while the cartridge is mapped.
+*=$b600
+ lda #$33
+ sta $01
+ ldx #0
+- .for i:=0,i<5,i+=1
+ lda $b800+i*$100,x
+ sta $d300+i*$100,x
+ .endfor
+ inx
+ bne -
+ lda #$37
+ sta $01
+ rts
+
+*=$d300
+ .binary "../build/aa.bin"
+.cerror * != $d600,"expected 96 glyphs"
+mode .byte 0
+letter .byte 0
+ink .byte 0
+; Ramps indexed by original screen byte: $0a, $0e and $0f.
+ramp .byte $98,$6e,$bc
+core .byte 7,3,1
+emptytags
+ lda #0
+ tax
+- sta $dc00,x
+ sta $dd00,x
+ sta $de00,x
+ sta $df00,x
+ inx
+ bne -
+ rts
+tagpage
+ lda $57
+ eor #4
+ sta $57
+ rts
+
+emit
+ ldy #0
+ lda ($04),y
+ sta letter
+ lda $57
+ ora #4
+ sta $57
+ lda letter
+ sta ($56),y
+ lda $57
+ and #$fb
+ sta $57
+ ldy #2
+ lda ($04),y
+ tay
+ lda $0b57,y
+ sta ink
+ ldx mode
+ bne draw
+ ; Reuse the pointer already computed by KERN_C64 in classic mode.
+ ldy #0
+ sta ($56),y
+ jmp pixels
+draw
+ lda #0
+ sta $55
+ lda letter
+ asl
+ rol $55
+ asl
+ rol $55
+ asl
+ rol $55
+ sta $54
+ lda $55
+ clc
+ adc #$cf
+ sta $55
+ ldy #0
+ lda mode
+ beq classic
+ lda ink
+ jsr findink
+ bcc classic
+ lda $55
+ clc
+ adc #3
+ sta $55
+ lda ramp,x
+ sta ($56),y
+ lda core,x
+ bne color
+classic
+ lda ink
+ sta ($56),y
+ lda #0
+color
+ jsr putcolor
+pixels
+ ldy #7
+- lda ($54),y
+ sta ($52),y
+ dey
+ bpl -
+ rts
+findink
+ ldx #2
+- cmp original,x
+ beq +
+ dex
+ bpl -
+ clc
++ rts
+original .byte $0a,$0e,$0f
+
+; Copy tags with the exact same width and stride as the original scroll.
+scroll
+ lda $57
+ ora #4
+ sta $57
+ ldy #40
+ lda ($56),y
+ ldy #0
+ sta ($56),y
+ lda $57
+ and #$fb
+ sta $57
+ ldy #40
+ lda ($56),y
+ ldy #0
+ sta ($56),y
+ ldx mode
+ beq copyrow
+ jsr sync
+copyrow
+ ldy $5d
+ .rept 8
+ lda ($50),y
+ sta ($52),y
+ iny
+ .endrept
+ jmp $0c48
+blank
+ jsr tagpage
+ ldy #0
+ lda #32
+ sta ($56),y
+ jsr tagpage
+ lda $5e
+ sta ($56),y
+sync
+ ldx mode
+ beq synced
+ ldx #2
+- cmp ramp,x
+ beq +
+ dex
+ bpl -
+ lda #0
+ jmp putcolor
++ lda core,x
+ jmp putcolor
+
+fillblank
+ ldx #8
+ lda mode
+ beq +
+ lda #0
+ beq fillbits
++ lda #$55
+fillbits
+- sta ($52),y
+ iny
+ dex
+ bne -
+ rts
+
+synced rts
+; Repaint tracked text on F1 without replaying SAL or altering the input.
+redraw
+ ldx #8
+- lda $50,x
+ pha
+ dex
+ bpl -
+ lda mode
+ eor #1
+ sta mode
+ lda #0
+ sta $52
+ sta $56
+ lda #$e0
+ sta $53
+ lda #$d8
+ sta $57
+cell
+ jsr tagpage
+ ldy #0
+ lda ($56),y
+ sta letter
+ jsr tagpage
+ lda letter
+ cmp #32
+ bcc advance
+ cmp #128
+ bcs advance
+ lda ($56),y
+ ldx #2
+- cmp ramp,x
+ beq convert
+ dex
+ bpl -
+ jsr findink
+ bcc advance
+convert
+ lda original,x
+ sta ink
+ jsr draw
+advance
+ clc
+ lda $52
+ adc #8
+ sta $52
+ bcc +
+ inc $53
++ inc $56
+ bne +
+ inc $57
++ lda $57
+ cmp #$db
+ bne cell
+ lda $56
+ cmp #$e8
+ bne cell
+ ldx #0
+- pla
+ sta $50,x
+ inx
+ cpx #9
+ bne -
+ rts
+.cerror * > $d800,"font code overflow"

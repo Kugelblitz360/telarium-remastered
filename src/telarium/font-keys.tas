@@ -1,0 +1,51 @@
+; Intercept F1 at the input boundary. Consume the toggle locally so it
+; cannot become a character in a pending adventure command.
+
+; F1 and text tracking helpers, callable with or without I/O visible.
+fontforget
+ lda $a3
+ ora #4
+ sta $a3
+ ldy $a8
+ lda #0
+- dey
+ sta ($a2),y
+ bne -
+ lda $a3
+ and #$fb
+ sta $a3
+ rts
+
+
+getkey
+ jsr $ffe4
+ cmp #$85
+ beq toggle
+ cmp #0
+ rts
+; Switch lettering without reissuing the current room command.
+toggle
+ lda $01
+ pha
+ lda #4
+ sta $01
+ jsr redraw
+ pla
+ sta $01
+ lda #0
+ rts
+clear
+ jsr $09c8+fontdelta
+ jmp emptytags
+
+
+
+available
+ lda $c6
+ beq +
+ lda $0277
+ cmp #$85
+ bne +
+ jsr getkey
++ lda $c6
+ jmp $0aae+fontdelta

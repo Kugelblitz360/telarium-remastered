@@ -1,0 +1,126 @@
+; In-place scanner and parser acceleration. Embedded constants come from
+; the target interpreter. Check the end of each original routine before extending it.
+
+* = scanaddr
+; Native routines use TRILL's existing AC call convention. Return value $0a/b.
+; Replace only runtime library entry points, never SAL or the VM dispatcher.
+; $682f scans leading spaces plus one word. A leading LF belongs to the
+; token. A delimiter after a nonspace is left for the next invocation.
+fastscan
+ ldy #5
+- lda ($04),y
+ sta $50,y
+ dey
+ bpl -
+ ldy #0
+ sty $56
+ sty $57
+ sty $58
+ sty $59
+ sty $5a
+scanchar
+ lda ($50),y
+ beq scanend
+ cmp #32
+ beq space
+ cmp #10
+ beq newline
+ lda #1
+ sta $5a
+ bne consume
+space
+ lda $5a
+ bne scanend
+ inc $58
+ bne consume
+ inc $59
+ jmp consume
+newline
+ lda $5a
+ bne scanend
+ lda #2
+ sta $5a
+consume
+ inc $56
+ bne +
+ inc $57
++ inc $50
+ bne +
+ inc $51
++ lda $5a
+ cmp #2
+ bne scanchar
+scanend
+ lda $56
+ sta ($52),y
+ lda $58
+ sta ($54),y
+ lda $50
+ sta $0a
+ lda $51
+ sta $0b
+ iny
+ lda $57
+ sta ($52),y
+ lda $59
+ sta ($54),y
+ rts
+
+
+.cerror * > scanaddr+118,"scan overflow"
+; TRILL $30ff. First argument is a byte offset into the parser tables.
+; Scan [start,end) for the second argument. Default nonzero values are
+; extended with $ff in the high byte by the original VM's OR $ff00.
+*=parseaddr
+ ldy #0
+ lda ($04),y
+ clc
+ adc #<ptab
+ sta $02
+ iny
+ lda ($04),y
+ adc #>ptab
+ sta $03
+ iny
+ lda ($02),y
+ sta $0e
+ dey
+ lda ($02),y
+ tax
+ cmp $0e
+ beq defaultvalue
+ ldy #3
+ lda ($04),y
+ bne defaultvalue
+ dey
+ lda ($04),y
+scan
+ cmp pkeys,x
+ beq foundvalue
+ inx
+ beq defaultvalue
+ cpx $0e
+ bcc scan
+defaultvalue
+ clc
+ lda $02
+ adc #<pdelta
+ sta $02
+ lda $03
+ adc #>pdelta
+ sta $03
+ ldy #0
+ lda ($02),y
+ beq result
+ dey
+ bne result
+foundvalue
+ ldy #0
+ lda pvalues,x
+result
+ sta $0a
+ sty $0b
+ rts
+.cerror * > parseaddr+93,"lookup overflow"
+
+

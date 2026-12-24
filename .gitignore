@@ -1,0 +1,26 @@
+# Private build products, media and local state
+/media/
+/work/
+/out/
+__pycache__/
+*.pyc
+*.crt
+*.d64
+*.d81
+*.g64
+*.tap
+*.prg
+*.bin
+*.rom
+*.ram
+*.vsf
+*.zip
+*.log
+*.mon
+*.lbl
+*.sys
+*.env
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

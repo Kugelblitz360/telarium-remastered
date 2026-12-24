@@ -1,0 +1,204 @@
+; Try the bank-local row cache. On a miss use the original drawing
+; routine, retaining its color and completion state.
+
+; $6a4b replaces the clear. VM pops 6 argument bytes then branches
+; to the original close on success. A zero result continues with RLE.
+drawcache
+ lda $06
+ sta $aa
+ lda $07
+ sta $ab
+ ldy #10
+ lda ($aa),y
+ cmp #1
+ bne original
+ lda $f7
+ cmp #$e0
+ bne original
+ lda $f8
+ cmp #$d8
+ bne original
+ lda $f9
+ cmp #$d8
+ bne original
+ ldy #4
+ lda ($04),y
+ sta $a4
+ and #7
+ bne original
+ iny
+ lda ($04),y
+ sta $a5
+ cmp #$e0
+ bcc original
+ ldy #16                ; FP-266, handle
+ lda ($04),y
+ sec
+ sbc #1
+ cmp #2
+ bcs original
+ asl
+ asl
+ asl
+ asl
+ asl
+ tax
+ lda handles+30,x
+ cmp #$ff
+ bne cached
+; Cache fallback. Resume the interpreter with the stock drawing path.
+original
+ jsr gfxclear
+ jsr gfxmode
+ lda #0
+ sta $0a
+ sta $0b
+ rts
+cached
+ jsr gfxmode
+ lda handles+30,x
+ asl
+ asl
+ sta $a6
+ lda handles+29,x
+ rol
+ rol
+ rol
+ and #3
+ ora $a6
+ sta $a6
+ lda handles+29,x
+ and #$3f
+ ora #$80
+ sta $a1
+ lda handles+28,x
+ sta $a0
+ ; Screen and color cell address = $d800 + (bitmap - $e000)/8.
+ lda $a4
+ sta $a2
+ lda $a5
+ and #31
+ ldx #3
+- lsr
+ ror $a2
+ dex
+ bne -
+ ora #$d8
+ sta $a3
+ lda gfxvars+6-gfxshift
+ sta $a7
+ lda gfxvars+7-gfxshift
+ sta $a8
+ asl
+ asl
+ sta $a9
+ lda gfxvars+0
+ sta $aa
+ lda gfxvars+1
+ sta $ab
+ jsr enablepic
+ ldy #0
+ lda ($a0),y
+ sta background
+ inc $a0
+ bne row
+ inc $a1
+row
+ lda $a8
+ jsr moverow
+ lda #$33               ; writes through character ROM to RAM
+ sta $01
+ lda $a8
+ jsr moverow
+ .if withfont
+ jsr fontforget
+ .endif
+ lda #$37
+ sta $01
+ clc
+ lda $a2
+ adc #40
+ sta $a2
+ bcc +
+ inc $a3
++ lda $a4
+ pha
+ lda $a5
+ pha
+ ldx #2                ; two halves, even a 320 byte row fits
+- lda $a9
+ sec
+ sbc #1
+ tay
+bitmapcopy
+ lda ($a0),y
+ sta ($a4),y
+ dey
+ cpy #$ff
+ bne bitmapcopy
+ lda $a9
+ jsr advancepic
+ clc
+ lda $a4
+ adc $a9
+ sta $a4
+ bcc +
+ inc $a5
++ dex
+ bne -
+ pla
+ sta $a5
+ pla
+ clc
+ adc #$40
+ sta $a4
+ lda $a5
+ adc #1
+ sta $a5
+ lda oldport
+ jsr unmap
+ cli
+ dec $a7
+ beq finishedpic
+ jsr enablepic
+ jmp row
+finishedpic
+ lda gfxvars+0
+ sta $aa
+ ldy #0
+ lda ($aa),y
+ cmp #1
+ bne +
+ lda background
+ sta $d021
++ lda #1
+ sta gfxvars+10-gfxshift
+ sta $0a
+ lda #0
+ sta $0b
+ rts
+enablepic
+ sei
+ jsr map
+ sta oldport
+ lda $a6
+ sta $de00
+ rts
+moverow
+ tay
+- dey
+ lda ($a0),y
+ sta ($a2),y
+ tya
+ bne -
+ lda $a8
+advancepic
+ clc
+ adc $a0
+ sta $a0
+ bcc +
+ inc $a1
++ rts
+oldport .byte 0
+background .byte 0
+

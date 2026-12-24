@@ -1,0 +1,395 @@
+; EasyFlash file services. A handle owns its position independently of the
+; current ROM bank. Never return to TRILL with its address space hidden.
+
+; Native replacements for platform vectors. $04 points to VM arguments.
+; Leave memory under the cartridge writable. Only RAM code runs while mapped.
+map
+ lda $01
+ pha
+ lda #$37
+ sta $01
+ lda #7
+ sta $de02
+ pla
+ rts
+unmap
+ ldy #4
+ sty $de02
+ sta $01
+ rts
+; Let the kernel allocate a descriptor, then resolve the requested volume and name.
+efopen
+ jsr $1357             ; original handle allocator and PETSCII folding
+ bcc +
+ rts
++ lda $8953
+ cmp #$41
+ bcc +
+ cmp #$45
+ bcc ++
++ lda #$41
++ sta $55
+ lda #0
+ sta $5a
+ sta $5b
+ lda #$40
+ sta $50
+ lda #$80
+ sta $51
+ php
+ sei
+ jsr map
+ pha
+ lda #1
+ sta $de00
+scan
+ ldy #23
+ lda ($50),y
+ cmp $52
+ bne advance
+ ldx $54
+ ldy #2
+compare
+ lda ($50),y
+ cmp $0210,x
+ bne advance
+ inx
+ iny
+ tya
+ sec
+ sbc #2
+ cmp $52
+ bne compare
+ ldy #0
+ lda ($50),y
+ cmp $55
+ beq found
+ lda $5b
+ bne advance
+ lda $50
+ sta $5a
+ lda $51
+ sta $5b
+advance
+ clc
+ lda $50
+ adc #24
+ sta $50
+ bcc +
+ inc $51
++ lda $51
+ cmp #>indexend
+ bcc scan
+ lda $50
+ cmp #<indexend
+ bcc scan
+ lda $5b
+ beq missing
+ sta $51
+ lda $5a
+ sta $50
+found
+ ldx $54
+.if fast >= 4
+ ldy #20
+- lda ($50),y
+ sta $022c,x
+ inx
+ iny
+ cpy #23
+ bne -
+ ldx $54
+.endif
+ ldy #14
+- lda ($50),y
+ sta $0221,x
+ inx
+ iny
+ cpy #19
+ bne -
+ pla
+ jsr unmap
+ plp
+ ldx $54
+ ; $221..223 raw offset, $224..225 logical size, $228..22b position
+ sec
+ lda $0224,x
+ sbc #2
+ sta $0224,x
+ lda $0225,x
+ sbc #0
+ sta $0225,x
+ inc $53
+ lda $53
+ sta $0a
+ rts
+missing
+ pla
+ jsr unmap
+ plp
+ lda $53
+ jsr $1345
+ lda #13
+ jmp $12f4
+efdeny
+ jsr $12ee
+ lda #8
+ jmp $12f4
+invalid
+ lda #5
+ jmp $12f4
+efclose
+ jsr $1307
+ beq invalid
+ lda $53
+ jmp $1345
+; Clamp the transfer to the open file and keep its cursor consistent.
+efread
+ jsr $1307
+ beq invalid
+ ldy #5
+- lda ($04),y
+ sta $54,y
+ dey
+ cpy #1
+ bne -
+ sec
+ lda $0224,x
+ sbc $0228,x
+ sta $5a
+ lda $0225,x
+ sbc $0229,x
+ sta $5b
+ lda $58
+ cmp $5a
+ lda $59
+ sbc $5b
+ bcc enough
+ lda $58
+ cmp $5a
+ bne short
+ lda $59
+ cmp $5b
+ beq enough
+short
+ lda #2
+ jsr $12f4
+ lda $5a
+ sta $58
+ lda $5b
+ sta $59
+enough
+ lda $58
+ sta $0a
+ lda $59
+ sta $0b
+ clc
+ lda $0228,x
+ adc #2
+ sta $50
+ lda $0229,x
+ adc #0
+ sta $51
+ clc
+ lda $0228,x
+ adc $58
+ sta $0228,x
+ lda $0229,x
+ adc $59
+ sta $0229,x
+ clc
+ lda $50
+ adc $0221,x
+ sta $50
+ lda $51
+ adc $0222,x
+ sta $51
+ lda $0223,x
+ adc #0
+ asl
+ asl
+ sta $52
+ lda $51
+ rol
+ rol
+ rol
+ and #3
+ ora $52
+ sta $52
+ lda $51
+ and #$3f
+ ora #$80
+ sta $51
+ php
+ sei
+ jsr map
+ pha
+ lda $52
+ sta $de00
+ jsr transfer
+ pla
+ jsr unmap
+ plp
+ rts
+; Copy through the contiguous 16K window. Normalize at each source page.
+; The transfer loop runs from RAM even when a read switches banks.
+transfer
+.if fast >= 3
+ ; Page bursts. Bound each burst by the next source page and bank.
+burst
+ lda $58
+ ora $59
+ beq burstend
+ lda #0
+ sec
+ sbc $50
+ sta $5c
+ lda $59
+ bne copyburst
+ lda $5c
+ beq partial
+ cmp $58
+ bcc copyburst
+partial
+ lda $58
+ sta $5c
+copyburst
+ ldy #0
+- lda ($50),y
+ sta ($56),y
+ iny
+ cpy $5c
+ bne -
+ tya
+ beq fullpage
+ clc
+ adc $56
+ sta $56
+ bcc +
+ inc $57
++ sec
+ lda $58
+ sbc $5c
+ sta $58
+ bcs +
+ dec $59
++ clc
+ lda $50
+ adc $5c
+ sta $50
+ bcc burstend
+ bcs nextpage
+fullpage
+ inc $57
+ dec $59
+nextpage
+ inc $51
+ lda $51
+ cmp #$c0
+ bne burst
+ lda #$80
+ sta $51
+ inc $52
+ lda $52
+ sta $de00
+ jmp burst
+burstend
+ rts
+.else
+ lda $58
+ ora $59
+ beq done
+ ldy #0
+- lda ($50),y
+ sta ($56),y
+ inc $56
+ bne +
+ inc $57
++ inc $50
+ bne +
+ inc $51
+ lda $51
+ cmp #$c0
+ bne +
+ lda #$80
+ sta $51
+ inc $52
+ lda $52
+ sta $de00
++ lda $58
+ bne +
+ dec $59
++ dec $58
+ lda $58
+ ora $59
+ bne -
+done
+ rts
+.endif
+; Compute the requested position relative to the selected origin.
+efseek
+ jsr $1307
+ bne +
+ jmp invalid
++ ldy #2
+ lda ($04),y
+ sta $50
+ iny
+ lda ($04),y
+ sta $51
+ iny
+ lda ($04),y
+ cmp #2
+ beq endpos
+ cmp #1
+ beq relative
+ lda #0
+ sta $0228,x
+ sta $0229,x
+relative
+ ldy #0
+ clc
+ lda ($50),y
+ adc $0228,x
+ sta $56
+ iny
+ lda ($50),y
+ adc $0229,x
+ sta $57
+ lda $0224,x
+ cmp $56
+ lda $0225,x
+ sbc $57
+ bcs setpos
+ lda #2
+ jsr $12f4
+ jsr $12fb
+endpos
+ lda $0224,x
+ sta $56
+ lda $0225,x
+ sta $57
+setpos
+ lda $56
+ sta $0228,x
+ lda $57
+ sta $0229,x
+ rts
+eftell
+ jsr $1307
+ bne +
+ jmp invalid
++ ldy #2
+ lda ($04),y
+ sta $50
+ iny
+ lda ($04),y
+ sta $51
+ ldy #0
+- lda $0228,x
+ sta ($50),y
+ inx
+ iny
+ cpy #4
+ bne -
+ rts

@@ -1,0 +1,190 @@
+; SAL dispatch inside the TRILL VM. The rule pointer and VM continuation
+; are independent. Preserve the trace path and both kinds of return.
+
+*=dispatchsite+0
+ .byte $ac,<dispatch,>dispatch
+ ; $08/$09 hold the continuation PC. Treasure Island crosses a page
+ ; on handler and terminate returns, while tracing stays on the first page.
+.cerror * > dispatchsite+17,"dispatch site"
+*=modeentry+0
+ lda modevalue
+ sta mode
+ lda #0
+ sta mode+1
+ rts
+.cerror * > modeentry+12,"P01 overflow"
+*=modeentry+12
+ jmp failed
+; Save the fetched opcode for the slow trace path before resolving its handler.
+dispatch
+ jsr operand
+ ldy #4                 ; FP-2 = SP+4
+ sta ($04),y
+ iny
+ lda #0
+ sta ($04),y
+ lda $0a
+ beq terminate
+ lda traceflag
+ and #1
+ bne tracing
+ clc
+ lda $0a
+ adc mode
+ asl
+ tax
+ bcs upperpage
+ lda handlers,x
+ sta $0a
+ lda handlers+1,x
+ sta $0b
+invokehandler
+ .if (>(dispatchsite+3))!=(>(dispatchsite+77))
+ jmp longinvoke
+ hereLabel = *
+ *=dispatchsite+3
+longinvoke
+ lda #<(dispatchsite+77)
+ bne longresume
+terminate
+ lda #<(dispatchsite+81)
+longresume
+ inc $09
+ sta $08
+ rts
+ .cerror * > dispatchsite+17,"return overflow"
+ *=hereLabel
+ .else
+ lda #<(dispatchsite+77)              ; DD invokes native or interpreted handler
+ bne resume
+terminate
+ lda #<(dispatchsite+81)
+ bne resume
+ .endif
+tracing
+ lda #<(dispatchsite+17)              ; retain original TRACEON formatting
+resume
+ sta $08
+ rts
+.cerror * > modeentry+73,"dispatch overflow"
+*=modeentry+73
+ ; P03 dense switch. Displacements are relative to the selected cell.
+ jsr operand
+ tax
+ jsr operand
+ cmp bytes,x
+ bcc +
+ lda bytes,x
++ asl
+ ldx #0
+ bcc +
+ inx
++ jsr addip
+ jsr pointer
+ lda ($02),y
+ and #127
+ tax
+ iny
+ lda ($02),y
+ jmp addip
+pointer
+ lda ip
+ sta $02
+ lda ip+1
+ sta $03
+ ldy #0
+ rts
+; Advance the SAL cursor independently of the bytecode interpreter PC.
+operand
+ jsr pointer
+ lda ($02),y
+ sta $0a
+ sty $0b
+ inc ip
+ bne +
+ inc ip+1
++ rts
+; Amazon and Dragonworld have more than 128 SAL handlers.
+upperpage
+ lda handlers+256,x
+ sta $0a
+ lda handlers+257,x
+ sta $0b
+ jmp invokehandler
+.cerror * > modeentry+175,"P03 overflow"
+*=modezero+0
+ lda #0
+ sta mode
+ sta mode+1
+ rts
+.cerror * > modezero+10,"A01 overflow"
+*=modezero+10
+ lda #0
+ sta mode
+ sta mode+1
+ jmp failed
+addip
+ clc
+ adc ip
+ sta ip
+ txa
+ adc ip+1
+ sta ip+1
+ rts
+ ; byte-variable predicates compare unsigned literals
+bytecompare
+ jsr operand
+ tax
+ jsr operand
+ cmp bytes,x
+ rts
+.cerror * > modezero+75,"A02 overflow"
+*=modezero+75
+; Read the displacement at its own address. Do not advance past it first.
+failed
+ jsr pointer
+ ldx #0
+ lda ($02),y
+ bpl +
+ and #127
+ tax
+ iny
+ lda ($02),y
++ jmp addip
+.cerror * > modezero+136,"failed overflow"
+*=modezero+136
+; Skip the displacement bytes without following the failure target.
+passed
+ jsr pointer
+ lda ($02),y
+ ldx #0
+ asl
+ lda #1
+ adc #0
+ jmp addip
+.cerror * > modezero+167,"passed overflow"
+*=modezero+167
+ ; Signed literal with 7 or 15 data bits. Preserve X for P06.
+ jsr operand
+ bit $0a
+ bmi longlit
+ and #$40
+ beq litdone
+ lda $0a
+ ora #$80
+ sta $0a
+ dec $0b
+litdone
+ rts
+longlit
+ lda $0a
+ and #$7f
+ cmp #$40
+ bcc +
+ ora #$80
++ pha
+ jsr operand
+ pla
+ sta $0b
+ rts
+.cerror * > modezero+245,"literal overflow"

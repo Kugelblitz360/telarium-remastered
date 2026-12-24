@@ -1,0 +1,48 @@
+; VM dispatch fast path. Keep the compact and extended opcode tables
+; separate. nextop and table addresses are derived by native.mjs.
+
+; Redirect the shared D6 taken path. D7 and D8 retain their existing skip paths.
+*=branch
+ jmp take
+*=modezero+99
+take
+ ldy #0
+ lda ($08),y
+ tax
+ iny
+ lda ($08),y
+ sta $09
+ stx $08
+ jmp nextop
+.cerror * > modezero+136,"branch"
+.if compact
+; Older VM dispatch reads a compact opcode twice. Keep X and Y as expected.
+*=nextop
+ ldy #0
+ lda ($08),y
+ inc $08
+ bne +
+ inc $09
++ tax
+ bmi extended
+ pha
+ lsr
+ lsr
+ lsr
+ lsr
+ tax
+ lda smalllo,x
+ sta $02
+ lda smallhi,x
+ sta $03
+ pla
+ tax
+ jmp ($02)
+extended
+ lda biglo,x
+ sta $02
+ lda bighi,x
+ sta $03
+ jmp ($02)
+.cerror * > nextop+53,"VM overflow"
+.endif

@@ -1,0 +1,270 @@
+; Each glyph uses eight bytes, four two-bit pixels per row. Retain the
+; text identity separately from pixels so F1 can redraw surviving cells.
+
+; Shared multicolor renderer adapted from Fahrenheit 451.
+; $D300-$D7FF behind I/O, screen tags at $DC00-$DFE7.
+.logical $d300
+ .binary "aa.bin"
+.cerror * != $d600,"expected 96 glyphs"
+mode .byte 0
+letter .byte 0
+ink .byte 0
+; Ramps indexed by original screen byte: $0a, $0e and $0f.
+ramp .byte $98,$6e,$bc
+core .byte 7,3,1
+emptytags
+ lda #0
+ tax
+- sta $dc00,x
+ sta $dd00,x
+ sta $de00,x
+ sta $df00,x
+ inx
+ bne -
+ rts
+tagpage
+ lda $57
+ eor #4
+ sta $57
+ rts
+
+emit
+ ldy #0
+ lda ($04),y
+ sta letter
+ lda $57
+ ora #4
+ sta $57
+ lda letter
+ sta ($56),y
+ lda $57
+ and #$fb
+ sta $57
+ ldy #2
+ lda ($04),y
+ tay
+ lda $0b57+fontdelta,y
+ sta ink
+ ldx mode
+ bne draw
+ ; Reuse the pointer already computed by KERN_C64 in classic mode.
+ ldy #0
+ sta ($56),y
+ jmp pixels
+draw
+ lda #0
+ sta $55
+ lda letter
+ asl
+ rol $55
+ asl
+ rol $55
+ asl
+ rol $55
+ sta $54
+ lda $55
+ clc
+ adc #$cf
+ sta $55
+ ldy #0
+ lda mode
+ beq classic
+ lda ink
+ jsr findink
+ bcc classic
+ lda $55
+ clc
+ adc #3
+ sta $55
+ lda ramp,x
+ sta ($56),y
+ lda core,x
+ bne color
+classic
+ lda ink
+ sta ($56),y
+ lda #0
+color
+ jsr $0b2c+fontdelta
+pixels
+ ldy #7
+- lda ($54),y
+ sta ($52),y
+ dey
+ bpl -
+ rts
+findink
+ ldx #2
+- cmp originalink,x
+ beq +
+ dex
+ bpl -
+ clc
++ rts
+originalink .byte $0a,$0e,$0f
+
+; Copy tags with the exact same width and stride as the original scroll.
+scroll
+ lda $57
+ ora #4
+ sta $57
+ ldy #40
+ lda ($56),y
+ ldy #0
+ sta ($56),y
+ lda $57
+ and #$fb
+ sta $57
+ ldy #40
+ lda ($56),y
+ ldy #0
+ sta ($56),y
+ ldx mode
+ beq copyrow
+ jsr sync
+copyrow
+ ldy $5d
+ .rept 8
+ lda ($50),y
+ sta ($52),y
+ iny
+ .endrept
+ jmp $0c48+fontdelta
+blank
+ jsr tagpage
+ ldy #0
+ lda #32
+ sta ($56),y
+ jsr tagpage
+ lda $5e
+ sta ($56),y
+sync
+ ldx mode
+ beq synced
+ ldx #2
+- cmp ramp,x
+ beq +
+ dex
+ bpl -
+ lda #0
+ jmp $0b2c+fontdelta
++ lda core,x
+ jmp $0b2c+fontdelta
+
+fillblank
+ ldx #8
+ lda mode
+ beq +
+ lda #0
+ beq fillbits
++ lda #$55
+fillbits
+- sta ($52),y
+ iny
+ dex
+ bne -
+ rts
+
+synced rts
+; Repaint tracked text on F1 without replaying SAL or altering the input.
+redraw
+ ldx #8
+- lda $50,x
+ pha
+ dex
+ bpl -
+ lda mode
+ eor #1
+ sta mode
+ lda #0
+ sta $52
+ sta $56
+ lda #$e0
+ sta $53
+ lda #$d8
+ sta $57
+cell
+ jsr tagpage
+ ldy #0
+ lda ($56),y
+ sta letter
+ jsr tagpage
+ lda letter
+ cmp #32
+ bcc fontadvance
+ cmp #128
+ bcs fontadvance
+ lda ($56),y
+ ldx #2
+- cmp ramp,x
+ beq convert
+ dex
+ bpl -
+ jsr findink
+ bcc fontadvance
+convert
+ ; Pictures may be composited by the original (non-cached) decoder.
+ ; An old tag alone must never authorize painting over an illustration.
+ lda #0
+ sta $55
+ lda letter
+ asl
+ rol $55
+ asl
+ rol $55
+ asl
+ rol $55
+ sta $54
+ lda $55
+ ldy mode
+ beq fromaa
+ clc
+ adc #$cf
+ bne comparecell
+fromaa
+ clc
+ adc #$d2
+comparecell
+ sta $55
+ ldy #7
+- lda ($54),y
+ cmp ($52),y
+ bne stale
+ dey
+ bpl -
+ lda originalink,x
+ sta ink
+ jsr draw
+ jmp fontadvance
+stale
+ jsr tagpage
+ ldy #0
+ tya
+ sta ($56),y
+ jsr tagpage
+fontadvance
+ clc
+ lda $52
+ adc #8
+ sta $52
+ bcc +
+ inc $53
++ inc $56
+ bne +
+ inc $57
++ lda $57
+ cmp #$db
+ bne cell
+ lda $56
+ cmp #$e8
+ bne cell
+ ldx #0
+- pla
+ sta $50,x
+ inx
+ cpx #9
+ bne -
+ rts
+.cerror * > $d800,"font code overflow"
+
+.here

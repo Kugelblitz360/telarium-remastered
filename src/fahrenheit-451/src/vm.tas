@@ -1,0 +1,143 @@
+; Accelerate compact VM operations and branches. The 6502 X register
+; is scratch. The virtual X result lives in zero page at $0a/$0b.
+
+; Sparse overlay for TRILL 2.40. Install after the bootstrap has
+; relocated the font to $d000. Only the expendable source is reused.
+*=$188e
+localtargets
+ .fill 16,$7d
+ .fill 16,$a6
+ .fill 16,$cf
+ .fill 16,$f8
+literals
+ cmp #$60
+ bcs upper
+ cmp #$50
+ bcs sety
+ jmp $761d
+sety
+ jmp $7626
+upper
+ cmp #$70
+ bcs addn
+ jmp $762f
+addn
+ jmp $7636
+skipword
+ clc
+ lda $08
+ adc #2
+ sta $08
+ bcc +
+ inc $09
++ jmp nextop
+.cerror * > $1900,"font scratch overflow"
+
+.if lookup
+; TRILL $30ff. First argument is a byte offset into the parser tables.
+; Scan [start,end) for the second argument. Default nonzero values are
+; extended with $ff in the high byte by the original VM's OR $ff00.
+*=$30ff
+ ldy #0
+ lda ($04),y
+ sta $02
+ iny
+ lda ($04),y
+ clc
+ adc #$85
+ sta $03
+ iny
+ lda ($02),y
+ sta $0e
+ dey
+ lda ($02),y
+ tax
+ cmp $0e
+ beq defaultvalue
+ ldy #3
+ lda ($04),y
+ bne defaultvalue
+ dey
+ lda ($04),y
+scan
+ cmp $8691,x
+ beq foundvalue
+ inx
+ beq defaultvalue
+ cpx $0e
+ bcc scan
+defaultvalue
+ clc
+ lda $02
+ adc #$41
+ sta $02
+ bcc +
+ inc $03
++ ldy #0
+ lda ($02),y
+ beq result
+ dey
+ bne result
+foundvalue
+ ldy #0
+ lda $857f,x
+result
+ sta $0a
+ sty $0b
+ rts
+.cerror * > $315c,"lookup overflow"
+.endif
+
+*=$7548
+nextop
+ ldy #0
+ lda ($08),y
+ inc $08
+ bne +
+ inc $09
++ tax
+ bmi extended
+ cmp #$40
+ bcs constant
+ ; All four compact frame handlers start on page $75. Retain the
+ ; whole opcode in X for their signed offset table, and Y=0.
+ lda localtargets,x
+ sta localjump+1
+localjump
+ jmp $757d
+constant
+ jmp literals
+extended
+ lda $7b28,x
+ sta $02
+ lda $7b90,x
+ sta $03
+ jmp ($02)
+.cerror * > $757d,"dispatcher overflow"
+
+; D6/D7/D8: a taken branch replaces IP outright. Do not fetch a
+; destination or push any bytes on the CPU stack for a skipped jump.
+*=$7795
+take
+ lda ($08),y
+ tax
+ iny
+ lda ($08),y
+ sta $09
+ stx $08
+ jmp nextop
+nonzero
+ lda $0a
+ ora $0b
+ bne take
+ beq skip
+zero
+ lda $0a
+ ora $0b
+ beq take
+skip
+ jmp skipword
+.cerror * > $77b3,"branch overflow"
+*=$7b28+$d7
+ .byte <nonzero,<zero
+.cerror (>nonzero) != $77 || (>zero) != $77,"branch page"

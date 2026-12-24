@@ -1,0 +1,226 @@
+; Hot text paths. Process safe runs in native code and hand control codes
+; back to the original formatter so pagination and wrapping remain intact.
+
+; Native routines use TRILL's existing AC call convention. Return value $0a/b.
+; Replace only runtime library entry points, never SAL or the VM dispatcher.
+; $682f scans leading spaces plus one word. A leading LF belongs to the
+; token. A delimiter after a nonspace is left for the next invocation.
+fastscan
+ ldy #5
+- lda ($04),y
+ sta $50,y
+ dey
+ bpl -
+ ldy #0
+ sty $56
+ sty $57
+ sty $58
+ sty $59
+ sty $5a
+scanchar
+ lda ($50),y
+ beq scanend
+ cmp #32
+ beq space
+ cmp #10
+ beq newline
+ lda #1
+ sta $5a
+ bne consume
+space
+ lda $5a
+ bne scanend
+ inc $58
+ bne consume
+ inc $59
+ jmp consume
+newline
+ lda $5a
+ bne scanend
+ lda #2
+ sta $5a
+consume
+ inc $56
+ bne +
+ inc $57
++ inc $50
+ bne +
+ inc $51
++ lda $5a
+ cmp #2
+ bne scanchar
+scanend
+ lda $56
+ sta ($52),y
+ lda $58
+ sta ($54),y
+ lda $50
+ sta $0a
+ lda $51
+ sta $0b
+ iny
+ lda $57
+ sta ($52),y
+ lda $59
+ sta ($54),y
+ rts
+
+; $6708 inside the original formatter. The next instruction branches
+; to $6755 on zero. Nonzero hands the next glyph to the original path.
+; Use the VM frame based at FP-19, not the C64 hardware stack.
+; Only enter the direct writer for text that needs no formatting.
+fastspan
+ sec
+ lda $06
+ sbc #19
+ sta $02
+ lda $07
+ sbc #0
+ sta $03
+ ldy #0
+ lda ($02),y
+ sta $0e
+ iny
+ lda ($02),y
+ sta $0f
+ lda $04
+ pha
+ lda $05
+ pha
+ lda #<glyph
+ sta $04
+ lda #>glyph
+ sta $05
+spanloop
+ ; Match VM C2 (signed 16-bit i < limit), including exceptional counts.
+ ldy #7
+ lda ($02),y
+ ldy #13
+ cmp ($02),y
+ ldy #8
+ lda ($02),y
+ ldy #14
+ sbc ($02),y
+ bvc +
+ eor #$80
++ bpl spanend
+ ldy #8
+ lda ($02),y
+ bne slowchar
+ ldy #14
+ lda ($02),y
+ bne slowchar
+ ldy #4
+ lda ($02),y
+ sta $0a
+ iny
+ lda ($02),y
+ sta $0b
+ ldy #0
+ lda ($0a),y
+ cmp #10
+ beq slowchar
+ sta glyph
+ ldy #14
+ lda ($0e),y          ; column
+ clc
+ adc #1
+ ldy #16
+ cmp ($0e),y          ; final column needs full wrap handling
+ bcs slowchar
+ ldy #31
+ lda ($02),y
+ sta glyph+2
+ ldy #9
+ lda ($0e),y
+ ldy #14
+ clc
+ adc ($0e),y
+ sta glyph+6
+ ldy #10
+ lda ($0e),y
+ ldy #13
+ clc
+ adc ($0e),y
+ sta glyph+4
+ jsr $0aba             ; KERN_C64 multicolor font and color writer
+ ldy #14
+ lda ($0e),y
+ clc
+ adc #1
+ sta ($0e),y
+ ldy #4
+ lda ($02),y
+ clc
+ adc #1
+ sta ($02),y
+ bcc +
+ iny
+ lda ($02),y
+ adc #0
+ sta ($02),y
++ ldy #7
+ lda ($02),y
+ clc
+ adc #1
+ sta ($02),y
+ ldy #9
+ lda #0
+ sta ($02),y           ; previous character did not wrap
+ ldy #17
+ lda ($02),y
+ sec
+ sbc #1
+ sta ($02),y
+ bcs spanloop
+ iny
+ lda ($02),y
+ sbc #0
+ sta ($02),y
+ jmp spanloop
+slowchar
+ ldx #1
+ bne spanreturn
+spanend
+ ldx #0
+spanreturn
+ pla
+ sta $05
+ pla
+ sta $04
+ stx $0a
+ lda #0
+ sta $0b
+ rts
+glyph .word 0,0,0,0,1
+
+; Pure string helpers called repeatedly during word matching
+fastupper
+ ldy #0
+ lda ($04),y
+ cmp #$61
+ bcc +
+ cmp #$7b
+ bcs +
+ sbc #$1f              ; carry clear, subtract $20
++ sta $0a
+ sty $0b
+ rts
+fastlen
+ ldy #0
+ sty $0b
+ lda ($04),y
+ sta $50
+ iny
+ lda ($04),y
+ sta $51
+ dey
+- lda ($50),y
+ beq +
+ iny
+ bne -
+ inc $51
+ inc $0b
+ bne -
++ sty $0a
+ rts

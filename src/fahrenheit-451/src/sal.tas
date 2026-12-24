@@ -1,0 +1,202 @@
+; SAL fast paths for Fahrenheit 451. The generated predicates refer to
+; handler addresses validated by sal-native.mjs before assembly.
+
+; Native lowering of selected Telarium 2.40 SAL handlers.
+; Keep original addresses and VM call ABI. Each handler returns via RTS
+; to TRILL's call stub with $04/$06 unchanged. $02/$03 are VM scratch.
+ip = $8477
+mode = $848b
+bytes = $8787
+words = $8752
+
+*=$3b88
+ .byte $ac,<dispatch,>dispatch
+ ; $08 is the continuation PC. The high byte stays $3b.
+.cerror * > $3b99,"dispatch site"
+*=$3bde
+ lda #36
+ sta mode
+ lda #0
+ sta mode+1
+ rts
+.cerror * > $3bea,"P01 overflow"
+*=$3bea
+ jmp failed
+; Save the fetched opcode for the slow trace path before resolving its handler.
+dispatch
+ jsr operand
+ ldy #4                 ; FP-2 = SP+4
+ sta ($04),y
+ iny
+ lda #0
+ sta ($04),y
+ lda $0a
+ beq terminate
+ lda $8bfc
+ and #1
+ bne tracing
+ clc
+ lda $0a
+ adc mode
+ asl
+ tax
+ lda $896d,x
+ sta $0a
+ lda $896e,x
+ sta $0b
+ lda #$d5              ; DD invokes native or interpreted handler
+ bne resume
+terminate
+ lda #$d9
+ bne resume
+tracing
+ lda #$99              ; retain original TRACEON formatting
+resume
+ sta $08
+ rts
+.cerror * > $3c27,"dispatch overflow"
+*=$3c27
+ ; P03 dense switch. Displacements are relative to the selected cell.
+ jsr operand
+ tax
+ jsr operand
+ cmp bytes,x
+ bcc +
+ lda bytes,x
++ asl
+ ldx #0
+ bcc +
+ inx
++ jsr addip
+ jsr pointer
+ lda ($02),y
+ and #127
+ tax
+ iny
+ lda ($02),y
+ jmp addip
+pointer
+ lda ip
+ sta $02
+ lda ip+1
+ sta $03
+ ldy #0
+ rts
+; Advance the SAL cursor independently of the bytecode interpreter PC.
+operand
+ jsr pointer
+ lda ($02),y
+ sta $0a
+ sty $0b
+ inc ip
+ bne +
+ inc ip+1
++ rts
+.cerror * > $3c8d,"P03 overflow"
+*=$3d5c
+ lda #0
+ sta mode
+ sta mode+1
+ rts
+.cerror * > $3d66,"A01 overflow"
+*=$3d66
+ lda #0
+ sta mode
+ sta mode+1
+ jmp failed
+addip
+ clc
+ adc ip
+ sta ip
+ txa
+ adc ip+1
+ sta ip+1
+ rts
+ ; byte-variable predicates compare unsigned literals
+bytecompare
+ jsr operand
+ tax
+ jsr operand
+ cmp bytes,x
+ rts
+.cerror * > $3da7,"A02 overflow"
+*=$3da7
+; Read the displacement at its own address. Do not advance past it first.
+failed
+ jsr pointer
+ ldx #0
+ lda ($02),y
+ bpl +
+ and #127
+ tax
+ iny
+ lda ($02),y
++ jmp addip
+.cerror * > $3de4,"failed overflow"
+*=$3de4
+; Skip the displacement bytes without following the failure target.
+passed
+ jsr pointer
+ lda ($02),y
+ ldx #0
+ asl
+ lda #1
+ adc #0
+ jmp addip
+.cerror * > $3e03,"passed overflow"
+*=$3e03
+ ; Signed literal with 7 or 15 data bits. Preserve X for P06.
+ jsr operand
+ bit $0a
+ bmi longlit
+ and #$40
+ beq litdone
+ lda $0a
+ ora #$80
+ sta $0a
+ dec $0b
+litdone
+ rts
+longlit
+ lda $0a
+ and #$7f
+ cmp #$40
+ bcc +
+ ora #$80
++ pha
+ jsr operand
+ pla
+ sta $0b
+ rts
+.cerror * > $3e51,"literal overflow"
+*=$3eec
+ jmp operand
+*=$3eff
+ jmp operand
+*=$3f12
+ jmp operand
+*=$3f58
+ jmp operand
+*=$3f77
+ jmp passed
+*=$51c0
+ jsr operand
+ tax
+ jsr operand
+ sta bytes,x
+ rts
+.cerror * > $51d5,"A26 overflow"
+*=$52d2
+ jsr operand
+ asl
+ tax
+ jsr $3e03
+ lda words,x
+ cmp $0a
+ bne +
+ lda words+1,x
+ cmp $0b
+ beq passed
++ jmp failed
+.cerror * > $52f5,"P06 overflow"
+.include "../build/predicates.tas"

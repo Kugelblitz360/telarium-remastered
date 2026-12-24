@@ -1,0 +1,633 @@
+; The 1581 backend reuses the platform handle ABI. Use logical sectors
+; until the drive request. No EasyFlash mapping is available at runtime.
+
+; Flat 1581 volume, unit 8. VM descriptors and seek/tell keep their ABI.
+buf=$d300
+block=$5c
+ptr=$56
+size=$58
+* = ioaddr
+enter
+ sei
+ lda $01
+ sta port
+ lda #$34
+ sta $01
+ jmp stash
+leave
+ jsr unstore
+ lda #0
+ sta $90
+ lda port
+ sta $01
+ cli
+ rts
+port .byte 0
+; Let the kernel allocate a descriptor, then resolve the requested volume and name.
+efopen
+ jsr alloc
+ bcc +
+ rts
++ jsr enter
+ jsr search
+ bcc +
+ jsr leave
+ lda $53
+ jsr release
+ lda #13
+ jmp status
++ jsr leave
+ ldx $54
+ inc $53
+ lda $53
+ sta $0a
+ rts
+efdeny
+ jsr clearerr
+ lda #8
+ jmp status
+invalid
+ lda #5
+ jmp status
+efclose
+ jsr lookup
+ beq invalid
+ lda $53
+ jmp release
+; Clamp the transfer to the open file and keep its cursor consistent.
+efread
+ jsr lookup
+ beq invalid
+ ldy #5
+- lda ($04),y
+ sta $54,y
+ dey
+ cpy #1
+ bne -
+ sec
+ lda handles+20,x
+ sbc handles+24,x
+ sta $5a
+ lda handles+21,x
+ sbc handles+25,x
+ sta $5b
+ lda $58
+ cmp $5a
+ lda $59
+ sbc $5b
+ bcc enough
+ lda $58
+ cmp $5a
+ bne short
+ lda $59
+ cmp $5b
+ beq enough
+short
+ lda #2
+ jsr status
+ lda $5a
+ sta $58
+ lda $5b
+ sta $59
+enough
+ lda $58
+ sta $0a
+ lda $59
+ sta $0b
+ clc
+ lda handles+24,x
+ adc handles+17,x
+ sta offset
+ lda handles+25,x
+ adc handles+18,x
+ sta block
+ lda handles+19,x
+ adc #0
+ sta block+1
+ clc
+ lda handles+24,x
+ adc $58
+ sta handles+24,x
+ lda handles+25,x
+ adc $59
+ sta handles+25,x
+ jsr enter
+ jsr stream
+ jmp leave
+offset .byte 0
+stream
+ lda size
+ ora size+1
+ beq done
+ jsr get
+ ldx offset
+ ldy #0
+copy
+ lda buf,x
+ sta (ptr),y
+ iny
+ lda size
+ bne +
+ dec size+1
++ dec size
+ lda size
+ ora size+1
+ beq done
+ inx
+ bne copy
+ stx offset
+ tya
+ beq full
+ clc
+ adc ptr
+ sta ptr
+ bcc next
+full
+ inc ptr+1
+next
+ inc block
+ bne stream
+ inc block+1
+ bne stream
+done
+ rts
+; Reload on cache miss. Always use 256 byte logical sectors.
+get
+ lda block
+ cmp cache
+ bne +
+ lda block+1
+ cmp cache+1
+ beq done
++ lda #$31
+ bne request
+put
+ lda #$32
+request
+ sta cmd+1
+ lda block
+ sta cache
+ sta $5e
+ lda block+1
+ sta cache+1
+ sta $5f
+ ldx #$fc
+- lda $5f
+ bne +
+ lda $5e
+ cmp #40
+ bcc divided
++ sec
+ lda $5e
+ sbc #40
+ sta $5e
+ bcs +
+ dec $5f
++ inx
+ jmp -
+divided
+ txa
+ cmp #35
+ bcc +
+ clc
+ adc #6
++ jsr digits
+ stx cmd+7
+ sta cmd+8
+ lda $5e
+ jsr digits
+ stx cmd+10
+ sta cmd+11
+ lda #$36
+ sta $01
+ jsr serial
+ lda #$34
+ sta $01
+ rts
+digits
+ ldx #$30
+- cmp #10
+ bcc +
+ sbc #10
+ inx
+ bne -
++ ora #$30
+ rts
+cache .word $ffff
+cmd .text "U1:2 0 00 00"
+statestart=*
+* = drawstart
+drawcache
+ jsr gfxclear
+ jsr gfxmode
+ lda #0
+ sta $0a
+ sta $0b
+ rts
+listen
+ stx idx
+ lda #0
+ sta $90
+ lda #8
+ jsr $ffb1
+ lda idx
+ jmp $ff93
+listentry
+ jsr enter
+ jsr directory
+ jmp leave
+saveentry
+ jsr enter
+ jsr save
+ jmp leave
+loadentry
+ jsr enter
+ jsr restore
+ jmp leave
+init
+ ldx #$f2
+ jsr listen
+ lda #$23
+ jsr $ffa8
+ jmp $ffae
+serial
+ lda cmd+1
+ cmp #$32
+ bne send
+ ldx #$6f
+ jsr listen
+ ldy #0
+- lda bp,y
+ jsr sendbyte
+ cpy #7
+ bne -
+ jsr $ffae
+ ldx #$62
+ jsr listen
+ ldy #0
+- sei
+ dec $01
+ dec $01
+ lda buf,y
+ inc $01
+ inc $01
+ jsr sendbyte
+ bne -
+ jsr $ffae
+send
+ ldx #$6f
+ jsr listen
+ ldy #0
+- lda cmd,y
+ jsr sendbyte
+ cpy #12
+ bne -
+ jsr $ffae
+ lda cmd+1
+ cmp #$32
+ beq sent
+ lda #0
+ sta $90
+ lda #8
+ jsr $ffb4
+ lda #$62
+ jsr $ff96
+ ldy #0
+- sty idx
+ jsr $ffa5
+ sei
+ ldy idx
+ dec $01
+ dec $01
+ sta buf,y
+ inc $01
+ inc $01
+ iny
+ bne -
+ jsr $ffab
+sent
+ sei
+ rts
+sendbyte
+ sty idx
+ jsr $ffa8
+ ldy idx
+ iny
+ rts
+idx .byte 0
+bp .text "B-P:2 0"
+
+; Directory buckets of 12 records. Hash all characters, check full names.
+; Select a directory bucket, then compare the name to resolve collisions.
+search
+ ldx $54
+ ldy $52
+ lda #seed
+- asl
+ adc handles,x
+ inx
+ dey
+ bne -
+ and #127
+ clc
+ adc #200
+ sta block
+ lda #0
+ adc #0
+ sta block+1
+ jsr get
+ ldy #0
+ lda #255
+ sta $5b
+loop
+ lda buf,y
+ beq exhausted
+ sty $5a
+ iny
+ lda buf,y
+ cmp $52
+ bne skip
+ ldx $54
+ lda $52
+ sta $50
+- iny
+ lda buf,y
+ cmp handles,x
+ bne skip
+ inx
+ dec $50
+ bne -
+ ldy $5a
+ lda buf,y
+ cmp volume
+ beq found
+ sty $5b
+skip
+ lda $5a
+ clc
+ adc #20
+ tay
+ cpy #240
+ bcc loop
+exhausted
+ ldy $5b
+ cpy #255
+ beq absent
+found
+ ldx $54
+ lda #5
+ sta $50
+- lda buf+14,y
+ sta handles+17,x
+ inx
+ iny
+ dec $50
+ bne -
+ clc
+absent
+ rts
+.cerror * > drawlimit,"search overflow"
+; In the two original 1581 ports TRILL keeps this area resident.
+; The save scratch occupies 78 bytes directly after the two loops.
+.if embedded
+* = extra
+; Save the workspace that the IEC sector buffer will temporarily occupy.
+stash
+ ldx #177
+- lda buf,x
+ sta $ff40,x
+ dex
+ cpx #255
+ bne -
+ ldx #77
+- lda buf+178,x
+ sta storage,x
+ dex
+ bpl -
+ rts
+; Restore the overwritten bytes and invalidate the sector cache.
+unstore
+ ldx #177
+- lda $ff40,x
+ sta buf,x
+ dex
+ cpx #255
+ bne -
+ ldx #77
+- lda storage,x
+ sta buf+178,x
+ dex
+ bpl -
+ lda #255
+ sta cache+1
+ rts
+storage .fill 78,0
+ .cerror * > extra+134,"embedded scratch overflow"
+.else
+; Overlay loads can replace all of TRILL. Keep both helpers resident.
+storage = $02a7
+; Save the workspace that the IEC sector buffer will temporarily occupy.
+stash
+ ldx #178
+- lda buf-1,x
+ sta $ff3f,x
+ dex
+ bne -
+ ldx #77
+- lda buf+178,x
+ sta storage,x
+ dex
+ bpl -
+ rts
+ .cerror * > drawlimit,"stash overflow"
+* = writing+1
+; Restore the overwritten bytes and invalidate the sector cache.
+unstore
+ ldx #177
+- lda $ff40,x
+ sta buf,x
+ dex
+ cpx #255
+ bne -
+ ldx #77
+- lda storage,x
+ sta buf+178,x
+ dex
+ bpl -
+ lda #255
+ sta cache+1
+ rts
+.cerror * > seekstart,"unstash overflow"
+.endif
+* = createaddr+24
+; Ten fixed slots and a two-page comment index.
+directory
+ jsr first
+ jsr get
+ ldy #0
+- lda buf,y
+ sta (ptr),y
+ iny
+ cpy #(160*legacy)
+ bne -
+.if commentbytes>255
+ inc ptr+1
+ inc block
+ jsr get
+ ldy #0
+- lda buf,y
+ sta (ptr),y
+ iny
+ cpy #64
+ bne -
+.endif
+ jmp finish
+first
+ lda #<savebase
+ sta block
+ lda #>savebase
+ sta block+1
+ clc
+ lda $04
+ adc #commentoff
+ sta ptr
+ lda $05
+ adc #0
+ sta ptr+1
+ rts
+save
+ ldx #3
+- lda $40,x
+ sta clockaddr,x
+ dex
+ bpl -
+ jsr slot
+ sta which
+ lda #1
+ jsr state
+ jsr first
+ lda which
+ ldx #4+(!legacy)
+- asl
+ dex
+ bne -
+ tay
+ bcc +
+ inc block
+ inc ptr+1
++ sty $50
+ jsr get
+ ldy $50
+ ldx #32-16*legacy
+- lda (ptr),y
+ sta buf,y
+ iny
+ dex
+ bne -
+ jsr put
+ jmp finish
+restore
+.if legacy
+ jsr slot
+.else
+ ldy #160
+ lda ($04),y
+ sta ptr
+ iny
+ lda ($04),y
+ sta ptr+1
+ ldy #0
+ lda (ptr),y
+ sec
+ sbc #$41
+.endif
+ sta which
+ lda #0
+ jsr state
+finish
+ lda #1
+ sta $0a
+ lda #0
+ sta $0b
+ sta ioerror
+ sta $fc
+ rts
+slot
+ ldy #slotoff
+ lda ($04),y
+.if legacy
+ sec
+ sbc #48
+.endif
+ rts
+.cerror * > createaddr+220,"create overflow"
+* = extra+134
+state
+ sta writing
+ lda #<(savebase+2)
+ sta block
+ lda #>(savebase+2)
+ sta block+1
+ ldx which
+ cpx #10
+ bcc +
+ rts
++
+ txa
+ beq godest
+- clc
+ lda block
+ adc #22
+ sta block
+ bcc +
+ inc block+1
++ dex
+ bne -
+godest jmp selected
+.cerror * > extra+174,"select overflow"
+* = statestart
+; Copy the exact saved interval. Its last page can be partial.
+selected
+ lda #<statefrom
+ sta ptr
+ lda #>statefrom
+ sta ptr+1
+page
+ lda writing
+ bne +
+ jsr get
++ ldy #0
+- lda writing
+ beq reading
+ lda (ptr),y
+ sta buf,y
+ jmp advance
+reading
+ lda buf,y
+ sta (ptr),y
+advance
+ iny
+ cpy #<(stateto-statefrom)
+ bne +
+ lda ptr+1
+ cmp #>(statefrom+((stateto-statefrom)&$ff00))
+ beq last
++ tya
+ bne -
+ lda writing
+ beq +
+ jsr put
++ inc ptr+1
+ inc block
+ bne page
+ inc block+1
+ bne page
+last
+ lda writing
+ beq failed
+ jmp put
+failed
+ rts
+which .byte 0
+writing .byte 0
+.cerror * > seekstart,"state overflow"

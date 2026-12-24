@@ -1,0 +1,169 @@
+{
+  "amazon": {
+    "g": "amazon",
+    "old": true,
+    "sources": [
+      "amazon_s1[telarium_1984](!).g64",
+      "amazon_s2[telarium_1984](!).g64",
+      "amazon_s3[telarium_1984](alt2)(!).g64",
+      "amazon_s4[telarium_1984](alt1).g64"
+    ],
+    "sha256": [
+      "2ec9f0c8a6c2e6ca53b6e9638530a14f94f272baba873e743444e4ba51c833ba",
+      "b0dd0d5d273a29d67f0c01a53d2b9278a10311304a3ff9360ba18fe43be31e00",
+      "a873d5d814c683b2dd66cf4fc00531c0697646e6993c16caf59d71b49d26992d",
+      "96f76100dcedd2ed1f56d1d079fd21597a59d83008d6599680dd5d8ea62b1ef6"
+    ],
+    "title": "Amazon",
+    "outputs": {
+      "crt": "308c5d623e497d7e4c22bb29cb444183a3eaa69bb9ae1e0a99153ee5cbae7ce2",
+      "d81": "ba48e31772695c57f5007f63067a1e19c2b76c74a1df572baee524cc9e17f056"
+    }
+  },
+  "dragonworld": {
+    "g": "dragonworld",
+    "old": false,
+    "sources": [
+      "dragonworld_s1[telarium_1984](te)(!).g64",
+      "dragonworld_s2[telarium_1984](42).g64",
+      "dragonworld_s3[telarium_1984](43)(!).g64",
+      "dragonworld_s4[telarium_1984](44)(!).g64"
+    ],
+    "sha256": [
+      "79c99688f6c5763311fa32b56d5975117ac71edc669747783e7b5d2f79d8737f",
+      "f061f895bc61b169756f0c6ec8307555efa451df3060536d4ec8379dca319c15",
+      "82e01719d9923c5928147268ac6e2a05cb239d407f6bee4f687317a568e401d3",
+      "afc2888644702aebac01c8a533ca010109466ee58ecbb9681c7b303bd28dda88"
+    ],
+    "title": "Dragonworld",
+    "outputs": {
+      "crt": "acc25053ab2953be40414dcf3fecd9e1d2ab646c45481def47b418cca620771a",
+      "d81": "bf1171d416f6724c26b182f61941d4ecaafddc52ac00c4be34acd1d3419e8485"
+    }
+  },
+  "fahrenheit-451": {
+    "g": "fahrenheit-451",
+    "title": "Fahrenheit 451",
+    "sources": [
+      "fahrenheit_451_s1[telarium_1984](!).g64",
+      "fahrenheit_451_s2[telarium_1984](!).g64",
+      "fahrenheit_451_s3[telarium_1984](!).g64",
+      "fahrenheit_451_s4[telarium_1984](!).g64"
+    ],
+    "sha256": [
+      "12065ecaf33bdc3a4da29e878c9ac69d46e79cfaff4611d4f90b7aae45f08c8f",
+      "cda4691c7c79ac4bbab176fd3c68f2827044b7b90823965d7bd224ca6383b6f5",
+      "7c8aa5033ab55b5e10072f2abcb9356d20914c7e51ddeb969739f629cea6d777",
+      "38a39d7d3c25745e979cf79e0cbf17f5db00476a58b03876eb211be4d07c9976"
+    ],
+    "outputs": {
+      "crt": "f33adef82a7f14e68db4c5c0be6adb595592def735f41bd752310bb9936940c1",
+      "d81": "abf362333b8bf7c1782edc50dcec6f08a87379457413df87a21eb4c3976d1be9"
+    }
+  },
+  "nine-princes-in-amber": {
+    "g": "nine-princes-in-amber",
+    "old": false,
+    "sources": [
+      "nine_princes_in_amber_s1[telarium_1985](alt).g64",
+      "nine_princes_in_amber_s2[telarium_1985](!).g64",
+      "nine_princes_in_amber_s3[telarium_1985](alt1).g64",
+      "nine_princes_in_amber_s4[telarium_1985](!).g64"
+    ],
+    "sha256": [
+      "1864807404a600a1e23204d721ef95e760575d2497817001a071572f15474421",
+      "ade1ca97edf297e4ed287ae4d952098b779af1c51b8deb65b2915c124e9c8462",
+      "bbce747358036aa469b348531d8e03928b9740791fa331f5e547d30bf458d0b4",
+      "b7def691b3300da168dea8bc08512a2c37cbee7275f2ab079c52e49183cf86c2"
+    ],
+    "title": "Nine Princes in Amber",
+    "outputs": {
+      "crt": "7247eb39713435d35b8effa953c9b8b61263960b8d581082ee39aa4d910c8e23",
+      "d81": "fc53c1a457f5dc3b973f8154876ef74eb3cfa2e824fd6b1e8e2325b9ad3913ad"
+    }
+  },
+  "perry-mason": {
+    "g": "perry-mason",
+    "old": false,
+    "sources": [
+      "perry_mason_s1[telarium_1985](alt1).g64",
+      "perry_mason_s2[telarium_1985](alt1).g64",
+      "perry_mason_s3[telarium_1985](alt)(!).g64",
+      "perry_mason_s4[telarium_1985](alt)(!).g64"
+    ],
+    "sha256": [
+      "2f2ab93b0653a04f14a836f184ca8b9d4e540c9eae8ff630fad0319bb9acf4e0",
+      "0ca4861e3ba48373d7839bad5c99de23d64943d28b8ad9e6df3e5c1df501f332",
+      "a76603ceead265e0feb27109eb94152ce0fd04fc1220667dbf83d0ec2850e2f1",
+      "6df6cfcbcf4a5f14cabb5350473ffd22ad84b3d0b83e970731bb4b0ac4721aa2"
+    ],
+    "title": "Perry Mason - The Case of the Mandarin Murder",
+    "outputs": {
+      "crt": "c257e78cdd1d077fda110c61fa19709363208f5b1c2b1de2700401b0ef35aa6e",
+      "d81": "a1bca3cef7b36a8ef2fcba0cb4f872a7bd06523f82bc41082b36695640e66755"
+    }
+  },
+  "rendezvous-with-rama": {
+    "g": "rendezvous-with-rama",
+    "old": true,
+    "sources": [
+      "rendezvous_with_rama_s1[telarium_1984](!).g64",
+      "rendezvous_with_rama_s2[telarium_1984](!).g64",
+      "rendezvous_with_rama_s3[telarium_1984](!).g64",
+      "rendezvous_with_rama_s4[telarium_1984](!).g64"
+    ],
+    "sha256": [
+      "bcf3f6bcb45c69199cfe11fb1548f2ca0e817be843d7fe3c16bed43323c576e7",
+      "9a8dee731dc7b48978ea563e29d79f193b7430b679603c7398789c2a1482bfb8",
+      "445ebd27c4d5c023f8df1ac9d407ec447e504461025589358d99c2980c5caeda",
+      "ebfc5a8da940ae589e09ddeda81e5dc9d01d395cefb71ccf428c548207e1bf66"
+    ],
+    "title": "Rendezvous with Rama",
+    "outputs": {
+      "crt": "7630200dcf276b68550cdc58b328fc00f79745d83f9af8fedcc70a5ee65b0204",
+      "d81": "2d8e5ccef3c53055f304a33aad24ecdf0deddb2052df2d8f1fe56bd6600dabef"
+    }
+  },
+  "wizard-of-oz": {
+    "g": "wizard-of-oz",
+    "title": "The Wizard of Oz",
+    "sources": [
+      "WizardOfOz1.d64",
+      "WizardOfOz2.d64",
+      "WizardOfOz3.d64",
+      "WizardOfOz4.d64"
+    ],
+    "sha256": [
+      "c152bba305021775ad981a65c7ddf0f7c1d95609f337bba15a776fbffe29a754",
+      "6b0ff9b5c7a75333359ac600bb4c1830bb4b7f41928816050dead8c777bd5dc2",
+      "8e2f00e7aaa8bdd7299b0ef4db71064053151ef85f02ee4b8f594c541a3e523d",
+      "1dea355e33c97112c552f1bbd94e5f364e701ed16e155a0679b01bafcc996de0"
+    ],
+    "old": false,
+    "outputs": {
+      "crt": "2ec2a00803631e39c92bda0c697b226b82dee3c5cb9e0561735456be80ff0f15",
+      "d81": "46f8faa67581cc0c500c4567683b4205fef7eddcf5599cc44c1edfb9f267741b"
+    }
+  },
+  "treasure-island": {
+    "g": "treasure-island",
+    "title": "Treasure Island",
+    "sources": [
+      "TreasureIsland1.d64",
+      "TreasureIsland2.d64",
+      "TreasureIsland3.d64",
+      "TreasureIsland4.d64"
+    ],
+    "sha256": [
+      "20dfbb7ca5c87f8420593a9080ee6863541ad0b3adaf026a694d18dcca330f2f",
+      "b0e5f94e596465d29158e834d00f35bbe2f1c89d3444cae094aa08e88b8736d0",
+      "30ef8c117caa160e3e9fbe9f8b6e7988379c64f7898dbb38067b3b9f683764f5",
+      "4c150c18fd86f37fcf929a3ae1bfe7ebe979471932d0e2a7c884809746ebdd8c"
+    ],
+    "old": false,
+    "outputs": {
+      "crt": "6f42629946eced4801697198835be201a78c1e86dda736992244afb8c06812eb",
+      "d81": "5891ccd3f915eff0fbcf0d461b5a95d8de88fd3f09ab2b11c644e30556edab45"
+    }
+  }
+}

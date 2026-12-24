@@ -1,0 +1,477 @@
+; Save transactions use two groups of eight ROML banks. A slot can have
+; multiple records. Only the newest committed one is visible to RESTORE.
+
+; Common flash record engine. C000-C3FF runs against a temporary backup.
+dest=$50
+src=$52
+comment=$54
+base=$56
+page=$57
+outbank=$58
+inbank=$59
+position=$5a
+which=$5b
+gen=$5c
+limit=$5d
+scratch=$5e
+*=$c000
+commentlen=32-16*legacy
+slots .fill 10,$ff
+savedsp .byte 0
+port .byte 0
+empty .text "(empty)        "
+ .if !legacy
+ .text "                "
+ .endif
+ .byte 0
+start
+ sei
+ lda $01
+ sta port
+ lda #$37
+ sta $01
+ lda #7
+ sta $de02
+ lda #0
+ sta dest
+ sta src
+ rts
+finish
+ lda #4
+ sta $de02
+ lda port
+ sta $01
+ lda #0
+ sta $0b
+ sta ioerror
+ sta $fc
+ rts
+; A = logical page in 64K. Select destination, preserve X/Y.
+selectpage
+ pha
+ lsr
+ lsr
+ lsr
+ lsr
+ lsr
+ ora base
+ sta $de00
+ sta outbank
+ pla
+ and #31
+ ora #$80
+ sta dest+1
+ rts
+*=$df00
+unlock
+ lda #5
+ sta $de02
+ lda #$aa
+ sta $8555
+ lda #$55
+ sta $82aa
+ rts
+; Program one byte. Reusing an erased location requires a sector erase.
+program
+ cmp #$ff
+ beq ok
+ sta scratch
+ jsr unlock
+ lda #$a0
+ sta $8555
+ lda scratch
+ sta (dest),y
+; Bound the polling loop so an unresponsive chip can return an error.
+waitflash
+ lda #0
+ sta tries
+ sta tries+1
+ lda scratch
+- cmp (dest),y
+ bne +
+ cmp (dest),y
+ beq ok
++ dec tries
+ bne -
+ dec tries+1
+ bne -
+ lda #$f0
+ sta $8000
+ lda #7
+ sta $de02
+ ldx savedsp
+ txs
+ jsr finish
+ sta $0a
+ rts
+ok
+ lda #7
+ sta $de02
+ rts
+tries .word 0
+; Issue the AMD sector erase sequence for the inactive destination.
+erase
+ lda #0
+ jsr selectpage
+ jsr unlock
+ lda #$80
+ sta $8555
+ jsr unlock
+ lda #$30
+ sta $8000
+ ldy #0
+ lda #$ff
+ sta scratch
+ jmp waitflash
+ .cerror * > $dfff,"flash driver"
+*=$c080
+; Choose newest committed generation. Count reservations even if the
+; payload did not finish. Last committed entry wins for each slot.
+scan
+ ldx #slotcount-1
+ lda #$ff
+- sta slots,x
+ dex
+ bpl -
+ lda #$30
+ sta base
+ sta $de00
+ lda $8000
+ sta gen
+ lda #$38
+ sta $de00
+ lda $8000
+ cmp #$ff
+ beq chosen
+ ldx gen
+ cpx #$ff
+ beq newer
+ sec
+ sbc gen
+ bmi chosen
+newer
+ lda #$38
+ sta base
+ lda $8000
+ sta gen
+chosen
+ lda #0
+ sta position
+ ldx gen
+ cpx #$ff
+ beq scanned
+scanrecord
+ jsr selectpage
+ ldy #1
+ lda (dest),y
+ cmp #$ff
+ beq scanned
+ iny
+ lda (dest),y
+ cmp #$a5
+ bne nextrecord
+ iny
+ lda (dest),y
+ cmp #slotcount
+ bcs nextrecord
+ tax
+ lda position
+ sta slots,x
+nextrecord
+ clc
+ lda position
+ adc #recordpages
+ sta position
+ cmp #maxpage
+ bne scanrecord
+scanned
+ rts
+
+directory
+ jsr start
+ jsr scan
+ jsr firstcomment
+ ldx #0
+slotloop
+ lda slots,x
+ cmp #255
+ beq blank
+ jsr selectpage
+ ldy #commentlen-1
+- tya
+ clc
+ adc #4
+ tay
+ lda (dest),y
+ pha
+ tya
+ sec
+ sbc #4
+ tay
+ pla
+ sta (comment),y
+ dey
+ bpl -
+ bmi nextslot
+blank
+ ldy #commentlen-1
+- lda empty,y
+ sta (comment),y
+ dey
+ bpl -
+nextslot
+ jsr advancecomment
+ inx
+ cpx #slotcount
+ bne slotloop
+ jmp finish
+firstcomment
+ clc
+ lda $04
+ adc #commentoff
+ sta comment
+ lda $05
+ adc #0
+ sta comment+1
+ rts
+advancecomment
+ clc
+ lda comment
+ adc #commentlen
+ sta comment
+ bcc +
+ inc comment+1
++ rts
+
+save
+ tsx
+ stx savedsp
+ ldy #slotoff
+ lda ($04),y
+ .if legacy
+ sec
+ sbc #48
+ .endif
+ cmp #10
+ bcc +
+ lda #0
+ sta $0a
+ sta $0b
+ rts
++ sta which
+ jsr firstcomment
+ ldx which
+ beq +
+- jsr advancecomment
+ dex
+ bne -
++ jsr start
+ ldx #3
+- lda $40,x
+ sta clockaddr,x
+ dex
+ bpl -
+ lda #0
+ sta src
+ jsr scan
+ lda gen
+ cmp #255
+ beq initialize
+ lda position
+ cmp #maxpage
+ bne append
+ jsr rotate
+ jmp append
+initialize
+ jsr erase
+ lda #0
+ sta gen
+append
+ lda position
+ jsr selectpage
+ ldy #1
+ lda #0
+ jsr program
+ ldy #3
+ lda which
+ jsr program
+ ldx #0
+- txa
+ tay
+ lda (comment),y
+ iny
+ iny
+ iny
+ iny
+ jsr program
+ inx
+ cpx #commentlen
+ bne -
+ jmp writebody
+; Clone surviving slots into the inactive generation. Record zero
+; remains unpublished until the replacement game is also complete.
+; Keep the old sector readable until the replacement generation is committed.
+rotate
+ lda base
+ eor #8
+ sta base
+ jsr erase
+ inc gen
+ lda gen
+ cmp #255
+ bne +
+ inc gen
++ lda #recordpages
+ sta position
+ ldx #slotcount-1
+nextcopy
+ cpx which
+ beq omit
+ lda slots,x
+ cmp #255
+ beq omit
+ sta oldpage
+ lda position
+ sta page
+ lda #recordpages
+ sta limit
+ ldy #1
+copypage
+ lda oldpage
+ jsr selectpage
+ lda dest+1
+ sta src+1
+ lda outbank
+ eor #8
+ sta inbank
+ lda page
+ jsr selectpage
+- lda inbank
+ sta $de00
+ lda (src),y
+ pha
+ lda outbank
+ sta $de00
+ pla
+ jsr program
+ iny
+ bne -
+ inc oldpage
+ inc page
+ dec limit
+ bne copypage
+ lda page
+ sta position
+omit
+ dex
+ bpl nextcopy
+ lda #0
+ sta position
+ rts
+oldpage .byte 0
+ready
+ lda #1
+ sta $0a
+ lda #0
+ sta $0b
+ rts
+; Original volume selector already sets the logical volume. Skip only
+; the physical VOLT prompt and media check.
+
+writebody
+ lda #>statefrom
+ sta src+1
+ lda position
+ sta page
+ .if pad
+ inc page
+ .endif
+ ldy #<statefrom
+writepage
+ lda page
+ jsr selectpage
+- lda #4
+ sta $de02
+ lda (src),y
+ pha
+ lda #7
+ sta $de02
+ pla
+ jsr program
+ iny
+ beq +
+ cpy #<stateto
+ bne -
+ lda src+1
+ cmp #>stateto
+ bne -
+ beq commit
++ inc src+1
+ inc page
+ jmp writepage
+; Write the record marker last. Publish the generation only for record zero.
+commit
+ lda position
+ jsr selectpage
+ ldy #2
+ lda #$a5
+ jsr program
+ lda position
+ bne +
+ ldy #0
+ lda gen
+ jsr program
++ jsr finish
+ jmp ready
+
+restore
+ jsr start
+ jsr scan
+ lda #>statefrom
+ sta src+1
+ .if legacy
+ ldy #slotoff
+ lda ($04),y
+ sec
+ sbc #48
+ .else
+ ; $801b local frame is 152 bytes. Filename pointer at FP+8.
+ ldy #160
+ lda ($04),y
+ sta comment
+ iny
+ lda ($04),y
+ sta comment+1
+ ldy #0
+ lda (comment),y
+ sec
+ sbc #$41
+ .endif
+ tax
+ lda slots,x
+ cmp #255
+ bne +
+ jmp finish
++ sta page
+ .if pad
+ inc page
+ .endif
+ ldy #<statefrom
+readpage
+ lda page
+ jsr selectpage
+- lda (dest),y
+ sta (src),y
+ iny
+ beq +
+ cpy #<stateto
+ bne -
+ lda src+1
+ cmp #>stateto
+ bne -
+ jmp finish
++ inc src+1
+ inc page
+ jmp readpage
+
+.cerror * > $c400,"journal overflow"

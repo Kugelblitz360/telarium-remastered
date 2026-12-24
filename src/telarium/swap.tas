@@ -1,0 +1,84 @@
+; Preserve the caller before installing the temporary journal routine.
+; The entry vectors keep the original menu and serializer calling convention.
+
+* = createaddr
+ ; CREATE is unnecessary on flash. Preserve the interpreter frame entry.
+ .byte $20,<framehandler,>framehandler,0,0,$cf
+listgames
+ lda #<directory
+ ldx #>directory
+ bne swap
+storegame
+ lda #<save
+ ldx #>save
+ bne swap
+loadgame
+ lda #<restore
+ ldx #>restore
+swap
+ sei
+ sta invoke+1
+ stx invoke+2
+ lda $01
+ pha
+ lda #$34
+ sta $01
+.if withfont
+ lda $d600
+ pha
+.endif
+ ldx #0
+- .for i:=0,i<4,i+=1
+ lda $c000+i*$100,x
+ sta $d400+i*$100,x
+ .endfor
+ inx
+ bne -
+ lda #$37
+ sta $01
+ stx $de00
+ lda #7
+ sta $de02
+- .for i:=0,i<4,i+=1
+ lda $a400+i*$100,x
+ sta $c000+i*$100,x
+ .endfor
+ lda $a800,x
+ sta $df00,x
+ inx
+ bne -
+ lda #4
+ sta $de02
+ lda #$36
+ sta $01
+invoke
+ jsr $c000
+ lda #$34
+ sta $01
+ ldx #0
+- .for i:=0,i<4,i+=1
+ lda $d400+i*$100,x
+ sta $c000+i*$100,x
+ .endfor
+ inx
+ bne -
+.if withfont
+ ; The journal temporarily borrowed $D400-$D7FF. Refill it through
+ ; character ROM from bank zero before the next glyph or F1 press.
+ lda #$37
+ sta $01
+ stx $de00
+ lda #7
+ sta $de02
+ jsr $b600
+ lda #4
+ sta $de02
+ sta $01
+ pla
+ sta $d600
+.endif
+ pla
+ sta $01
+ cli
+ rts
+.cerror * > createaddr+220,"swap stub too long"

@@ -1,0 +1,87 @@
+; 1581 bootstrap. Move the installer above the destination before
+; unpacking the saved memory ranges into their original positions.
+
+; BASIC SYS 2061. Load SYSTEM to $1000 and install the remastered runtime.
+*=$0801
+.word $080b,10
+.byte $9e
+.text "2061"
+.byte 0,0,0
+ sei
+ lda #0
+ sta $d011
+ lda #6
+ ldx #<filename
+ ldy #>filename
+ jsr $ffbd
+ lda #1
+ ldx #8
+ ldy #1
+ jsr $ffba
+ lda #0
+ jsr $ffd5
+ bcc loaded
+ inc $d020
+ jmp *
+filename .text "SYSTEM"
+loaded
+ sei
+ ldx #0
+- lda runner,x
+ sta $c100,x
+ inx
+ bne -
+ jmp $c100
+; The copy routine executes from RAM outside the source and destination.
+runner
+.logical $c100
+ lda #$34
+ sta $01
+ ldx #0
+- .for i:=0,i<12,i+=1
+ lda $1000+i*256,x
+ sta $d000+i*256,x
+ .endfor
+ inx
+ bne -
+ ldy #pages
+move lda $1c00,x
+ sta base,x
+ inx
+ bne move
+ inc move+2
+ inc move+5
+ dey
+ bne move
+ lda #$36
+ sta $01
+ lda #0
+ sta $c6
+ sta $d020
+ sta $d021
+ sta $d015
+ sta $d418
+ sta $45
+ sta $4e
+ ldx #$5f
+- sta handles,x
+ dex
+ bpl -
+ lda $dd00
+ and #$fc
+ sta $dd00
+ lda #$36
+ sta $d018
+ lda #$cc
+ sta $0288
+ lda #$1b
+ sta $d011
+ jsr init
+ lda #8
+ sta $ba
+ lda #0
+ sta $90
+ cli
+ jmp $1900
+.cerror * > $c200,"boot overflow"
+.here

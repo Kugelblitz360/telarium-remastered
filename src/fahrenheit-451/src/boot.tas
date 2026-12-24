@@ -1,0 +1,200 @@
+; Reset from the hardware vectors. Move the bridge into RAM before changing the cartridge map.
+; The last six bytes in the reset page supply the hardware vectors.
+
+*=$e000
+; Initialize the CPU before the first call into the KERNAL.
+reset
+ sei
+ cld
+ ldx #$ff
+ txs
+ lda #$2f
+ sta $00
+ lda #$37
+ sta $01
+ lda #0
+ sta $d011
+ sta $de00
+ tax
+- lda bridge,x
+ sta $0500,x
+ inx
+ bne -
+ jmp $0500
+; Relocate the installer before disabling the cartridge mapping.
+bridge
+.logical $0500
+ lda #7
+ sta $de02
+ ldx #0
+- lda $a200,x
+ sta $c100,x
+ lda $a300,x
+ sta $c200,x
+ inx
+ bne -
+ jmp $c100
+.here
+*=$e1fa
+.word reset,reset,reset
+*=$e200
+.logical $c100
+ lda #4
+ sta $de02
+ jsr $ff84
+ jsr $ff87
+ jsr $ff8a
+ jsr $ff81
+ sei
+ lda #0
+ sta $c6
+ sta $d020
+ sta $d021
+ sta $d015
+ sta $d418
+ sta $45
+ sta $4e
+ sta $de00
+ ldx #$5f
+- sta $0210,x
+ dex
+ bpl -
+ lda $dd00
+ and #$fc
+ sta $dd00
+ lda #$36
+ sta $d018
+ lda #$cc
+ sta $0288
+ lda #$37
+ sta $01
+ lda #7
+ sta $de02
+ ; ROML 0 holds the game platform with only its storage services replaced.
+ ldx #0
+- .for i:=0,i<25,i+=1
+ lda $8000+i*$100,x
+ sta $0340+i*$100,x
+ .endfor
+ inx
+ bne -
+ lda #4
+ sta $de02
+ sta $01
+ ; Reproduce STAGE2's font relocation under I/O before loading TRILL.
+ ldx #0
+- lda $188e,x
+ sta $d000,x
+ lda $198e,x
+ sta $d100,x
+ lda $1a8e,x
+ sta $d200,x
+ inx
+ bne -
+ lda #$37
+ sta $01
+ lda #7
+ sta $de02
+ lda #trillbank
+ sta $de00
+ sta $52
+ lda #<trillsrc
+ sta $50
+ lda #>trillsrc
+ sta $51
+ lda #0
+ sta $56
+ lda #$19
+ sta $57
+ lda #<trillsize
+ sta $58
+ lda #>trillsize
+ sta $59
+ jsr transfer
+.if fast >= 5
+ lda #0
+ sta $de00
+ jsr $a400
+.if fast >= 8
+ jsr $b600
+.if fast == 9
+ lda #1
+ sta $de00
+ jsr $a000
+.endif
+.endif
+.endif
+ lda #4
+ sta $de02
+ lda #$36
+ sta $01
+ lda #8
+ sta $ba
+ lda #0
+ sta $90
+.if fast
+ lda #$ac
+ sta $6708
+ lda #<fastspan
+ sta $6709
+ lda #>fastspan
+ sta $670a
+ lda #$4c
+ sta $682f
+ lda #<fastscan
+ sta $6830
+ lda #>fastscan
+ sta $6831
+ .if fast > 1
+ lda #$4c
+ sta $4a82
+ sta $4ad2
+ lda #<fastupper
+ sta $4a83
+ lda #>fastupper
+ sta $4a84
+ lda #<fastlen
+ sta $4ad3
+ lda #>fastlen
+ sta $4ad4
+ .endif
+ .if fast >= 3
+ ldx #8
+- lda hookmatch,x
+ sta $4d94,x
+ dex
+ bpl -
+ .endif
+.endif
+ .if fast >= 4
+ ldx #7
+- lda drawhook,x
+ sta $6a4b,x
+ dex
+ bpl -
+ .endif
+ cli
+ jmp $1900
+.if fast >= 4
+drawhook .byte $ac,<drawcache,>drawcache,$ae,6,$d7,$f4,$6a
+.endif
+.if fast >= 3
+hookmatch .byte $ac,<fastmatch,>fastmatch,$d7,$f3,$4d,$d6,$49,$4e
+.endif
+.cerror * > $c300,"bootstrap overflow"
+.here
+*=$e400
+.logical $0ccb
+.include "io.tas"
+.if fast
+.include "fast.tas"
+.endif
+.if fast >= 3
+.include "dictionary.tas"
+.endif
+.if fast >= 4
+.include "raster.tas"
+.endif
+; $115e..$12ed is unused disk command code. Keep status helpers at $12ee.
+.cerror * > $12ee,"storage code overflow"
+.here

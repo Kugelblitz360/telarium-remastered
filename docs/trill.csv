@@ -1,0 +1,105 @@
+opcode,T0A,TRA,interpretation
+00-0f,757d,7678,X=local
+10-1f,75a6,76a1,Y=local
+20-2f,75cf,76ca,local=X
+30-3f,75f8,76f3,push local
+40-4f,761d,7718,X=n
+50-5f,7626,7721,Y=n
+60-6f,762f,772a,push n
+70-7f,7636,7731,X+=n
+80,7afc,7bf7,trap
+81,764e,7749,X=word[FP+s8]
+82,7649,7744,X=word[FP+s16]
+83,7667,7762,Y=word[FP+s8]
+84,7662,775d,Y=word[FP+s16]
+85,7680,777b,store X to word[FP+s8]
+86,767b,7776,store X to word[FP+s16]
+87,7699,7794,push word[FP+s8]
+88,7694,778f,push word[FP+s16]
+89,76c9,77c4,X=s8
+8a,76c4,77bf,X=u16
+8b,76d8,77d3,Y=s8
+8c,76d3,77ce,Y=u16
+8d,76e8,77e3,push s8
+8e,76e2,77dd,push u16
+8f,76f3,77ee,X+=s8
+90,76ee,77e9,X+=u16
+91,7afc,7bf7,trap
+92,7afc,7bf7,trap
+93,7afc,7bf7,trap
+94,7afc,7bf7,trap
+95,7afc,7bf7,trap
+96,7afc,7bf7,trap
+97,7afc,7bf7,trap
+98,7afc,7bf7,trap
+99,7afc,7bf7,trap
+9a,7afc,7bf7,trap
+9b,7afc,7bf7,trap
+9c,7afc,7bf7,trap
+9d,7afc,7bf7,trap
+9e,7afc,7bf7,trap
+9f,7afc,7bf7,trap
+a0,7707,7802,X=byte[FP+s16]
+a1,7718,7813,Y=byte[FP+s16]
+a2,7729,7824,byte[FP+s16]=X
+a3,7738,7833,push byte[FP+s16]
+a4,7644,773f,X=word[abs]
+a5,7702,77fd,X=byte[abs]
+a6,765d,7758,Y=word[abs]
+a7,7713,780e,Y=byte[abs]
+a8,7676,7771,store X to word[abs]
+a9,7724,781f,store X to byte[abs]
+aa,768f,778a,push word[abs]
+ab,7733,782e,push byte[abs]
+ac,7742,783d,call abs
+ad,7757,7852,switch?
+ae,7787,7882,SP+=s8
+af,7778,7873,SP+=s16
+b0,7834,792f,X=word[X]
+b1,784a,7945,word[Y]=X
+b2,7b8a,7c85,trap
+b3,785d,7958,push X
+b4,7864,795f,pop Y
+b5,787b,7976,mul
+b6,78a9,79a4,signed div?
+b7,7afc,7bf7,trap
+b8,78a3,799e,div?
+b9,78df,79da,signed remainder?
+ba,78f7,79f2,remainder?
+bb,792c,7a27,add
+bc,793c,7a37,subtract
+bd,794c,7a47,shift left
+be,7979,7a74,logical right
+bf,7960,7a5b,arithmetic right
+c0,79ba,7ab5,equal
+c1,79ce,7ac9,unequal
+c2,79e2,7add,signed LT
+c3,7a10,7b0b,signed LE
+c4,79f9,7af4,signed GT
+c5,7a27,7b22,signed GE
+c6,7a3e,7b39,unsigned LT
+c7,7a62,7b5d,unsigned LE
+c8,7a50,7b4b,unsigned GT
+c9,7a74,7b6f,unsigned GE
+ca,7a86,7b81,logical not
+cb,7a94,7b8f,negate
+cc,7aa2,7b9d,complement
+cd,7ab1,7bac,swap
+ce,7afc,7bf7,trap
+cf,7adf,7bda,return
+d0,7ac4,7bbf,increment
+d1,7acd,7bc8,decrement
+d2,7ad8,7bd3,double
+d3,7841,793c,X=byte[X]
+d4,7856,7951,byte[Y]=X
+d5,77fb,78f6,dense switch
+d6,7795,7890,jump
+d7,779f,789a,jump nonzero
+d8,77ab,78a6,jump zero
+d9,77b3,78ae,sparse switch
+da,798d,7a88,and
+db,799c,7a97,or
+dc,79ab,7aa6,xor
+dd,774e,7849,call X
+de,76a6,77a1,X=FP+s16
+df,76b5,77b0,Y=FP+s16
