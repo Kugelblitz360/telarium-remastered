@@ -1,0 +1,333 @@
+; TRILL inventory and reverse vocabulary lookup. All addresses are CPU RAM.
+; The interpreter invokes native code via AC. $04 is SP, $06 FP, $0a result.
+; Use VM temporaries and the old kernel scratch pair $50/$51. No cache or persistent state. No bank changes.
+.if !early
+; Keep the original frame, bucket loader, start and exclusive end calculation.
+* = search
+ .byte $ac
+ .word findword
+ .byte $cf
+findword
+ ldy #4
+ lda ($04),y
+ sta $0a
+ iny
+ lda ($04),y
+ sta $0b
+ ldy #12
+ lda ($06),y
+ sta $0e               ; object ID
+ iny
+ iny
+ lda ($06),y
+ sta $0f               ; mask
+nextword
+ ldy #6
+ lda $0a
+ cmp ($04),y
+ iny
+ lda $0b
+ sbc ($04),y
+ bcs missing
+ ldy #0
+ lda ($0a),y           ; stem length
+ tay
+ iny
+ jmp tags
+missing
+ lda #0
+ sta $0a
+ sta $0b
+ rts
+.cerror * > search+72,"bucket code overflow"
+; The existing fastmatch hook skips bytes 9..94 of the old parser.
+* = cave
+tags
+ lda ($0a),y
+ cmp $0e
+ bne mismatch
+ iny
+ lda ($0a),y
+ and $0f
+ tax
+ sty $02
+ ldy #10
+ txa
+ cmp ($06),y
+ beq matched
+ ldy $02
+ dey
+mismatch
+ iny
+ lda ($0a),y
+ bmi advance
+ iny
+ bne tags
+advance
+ tya
+ sec
+ adc $0a
+ sta $0a
+ bcc +
+ inc $0b
++ jmp nextword
+matched
+ rts
+; Only the selector loop is bypassed. All text still goes through TRILL.
+scan
+ ldy #slot
+ lda ($04),y
+ .if backwards
+ asl
+ tax
+again
+ dex
+ dex
+ bmi exhausted
+ lda locations,x
+ and locations+1,x
+ cmp #$ff
+ beq picked
+ bne again
+picked
+ txa
+ lsr
+ .else
+ tax
+again
+ cpx #limit
+ bcs exhausted
+ lda locations,x
+ cmp #carried
+ beq picked
+ inx
+ bne again
+picked
+ txa
+ .endif
+ sta ($04),y
+ lda #1
+ .byte $2c             ; BIT abs consumes the following LDA #0 on success
+exhausted
+ lda #0
+ sta $0a
+ lda #0
+ sta $0b
+ rts
+.cerror * > cave+86,"parser code overflow"
+* = loop
+ .byte $ac
+ .word scan
+ .byte $d8
+ .word finish
+ .byte $d6
+ .word hit
+.else
+; Earlier engines store a list of four-byte entries ending in a null
+; string pointer. The second word is an inline tag or a table index.
+* = search
+ lda table
+ sta $02
+ lda table+1
+ sta $03
+ ldy #0
+ lda ($04),y
+ sta $0e
+ ldy #2
+ lda ($04),y
+ sta $0f
+nextword
+ ldy #0
+ lda ($02),y
+ sta $0a
+ iny
+ lda ($02),y
+ sta $0b
+ ora $0a
+ beq missing
+ iny
+ lda ($02),y
+ sta $50
+ iny
+ lda ($02),y
+ sta $51
+ bmi +
+ jmp indirect
++ jmp inlinetag
+.cerror * > search+55,"dispatch overflow"
+; High bit set means the two bytes are the tag itself, not a pointer.
+; Keep the record cursor intact until the entry has been checked.
+* = $1ae0+151
+inlinetag
+ clc
+ lda $02
+ adc #2
+ sta $50
+ lda $03
+ adc #0
+ sta $51
+ jmp tags
+.cerror * > $1ae0+167,"inline tag overflow"
+* = spare
+indirect
+ asl $50
+ rol $51
+ clc
+ lda $50
+ adc #<extra
+ sta $50
+ lda $51
+ adc #>extra
+ sta $51
+ jmp tags
+ .cerror * > spare+20,"helper overflow"
+* = search+55
+tags
+ ldy #1
+pair
+ lda ($50),y
+ and #$7f
+ cmp $0e
+ bne more
+ dey
+ lda ($50),y
+ cmp $0f
+ beq found
+ iny
+more
+ jmp following
+found
+ rts
+.cerror * > search+78,"early search overflow"
+; Tail of the old uppercase routine, already replaced with a JMP.
+* = cave
+following
+ lda ($50),y
+ bmi nextentry
+ iny
+ iny
+ jmp pair
+nextentry
+ clc
+ lda $02
+ adc #4
+ sta $02
+ bcc +
+ inc $03
++ jmp nextword
+ .cerror * > cave+30,"early upper overflow"
+* = search+78
+missing
+ lda #<fallback
+ sta $0a
+ lda #>fallback
+ sta $0b
+ rts
+.cerror * > search+87,"len overflow"
+; Earlier engines share redundant space inside the already accelerated
+; A02 and literal readers. Neither chunk is live after native.tas.
+* = $1ae0+47
+.if jungle
+carrying
+ lda #255
+ bne choose
+wearing
+ lda #253
+choose
+ sta $0e
+ ldy #6
+ lda ($04),y
+ sta $0f
+ asl
+ asl
+ clc
+ adc $0f
+ tax
+ jmp probe
+.else
+carrying
+ ldy #2
+ lda ($04),y
+ asl
+ tax
+ jmp probe
+.endif
+.cerror * > $1ae0+75,"inventory setup"
+* = $1ae0+205
+probe
+.if jungle
+ cpx #170
+ bcc +
+ jmp none
++
+ lda $943c,x
+ cmp $0e
+ bne skip
+ lda $943d,x
+ beq got
+skip
+ inx
+ inx
+ inx
+ inx
+ inx
+ inc $0f
+ bne probe
+got
+ lda $0f
+.else
+ cpx #44
+ bcc +
+ jmp none
++
+ lda $89cf,x
+ and $89d0,x
+ cmp #255
+ beq got
+ inx
+ inx
+ bne probe
+got
+ txa
+ lsr
+.endif
+ jmp saveindex
+.cerror * > $1ae0+245,"inventory loop"
+* = $1ae0+114
+saveindex
+ sta ($04),y
+ lda #1
+ bne result
+none
+ lda #0
+result
+ sta $0a
+ lda #0
+ sta $0b
+ rts
+.cerror * > $1ae0+136,"inventory return"
+.if jungle
+* = $4f34
+ .byte $ac
+ .word carrying
+ .byte $d8
+ .word $4f53
+ .byte $d6
+ .word $4f4a
+* = $4f74
+ .byte $ac
+ .word wearing
+ .byte $d8
+ .word $4f93
+ .byte $d6
+ .word $4f8a
+.else
+* = $582a
+ .byte $ac
+ .word carrying
+ .byte $d8
+ .word $5850
+ .byte $d6
+ .word $583d
+.endif
+.endif

@@ -1,0 +1,316 @@
+; The stock 1541 transfer block is unused by both remastered backends.
+; This code must stay visible with either I/O or RAM mapped at $D000.
+batchbase=*
+batchpicture
+ jsr drain
+ jmp cachetarget
+batchclear
+ jsr drain
+ jmp clear
+batchkey
+ jsr drain
+ jmp getkey
+batchpoll
+ jsr drain
+ jmp available
+
+; Entry after KERN_C64 computes the full rectangle, before banking.
+request
+ lda $5c
+ beq immediate
+ cmp #41
+ bcs immediate
+ lda $f7
+ cmp #$e0
+ bne immediate
+ lda $5a
+ cmp #6
+ bcc immediate
+ lda count
+ beq firstline
+ cmp #6
+ bcs restartbatch
+ lda $5c
+ cmp rect+12
+ bne restartbatch
+ lda $5a
+ cmp rect+10
+ bne restartbatch
+ lda $56
+ cmp rect+6
+ bne restartbatch
+ lda $57
+ cmp rect+7
+ beq enqueue
+restartbatch
+ jsr drain
+firstline
+ ldx #12
+- lda $50,x
+ sta rect,x
+ dex
+ bpl -
+ lda $56
+ sta bottom
+ lda $57
+ sta bottom+1
+ ldx $5a
+- clc
+ lda bottom
+ adc #40
+ sta bottom
+ bcc +
+ inc bottom+1
++ dex
+ bne -
+ lda #0
+ sta used
+enqueue
+ inc count
+ ldx used
+ stx line
+ lda #$ff
+ ldy #40
+- sta inks,x
+ inx
+ dey
+ bne -
+ stx used
+ rts
+immediate
+ jsr drain
+ jsr $09c8+fontdelta
+ lda #40
+ sta stride
+ jsr rowstart
+ jmp $0c99+fontdelta
+
+; Only writes to the newest line can be coalesced. Other writes force
+; materialization before the original glyph routine touches the screen.
+batchemit
+ lda count
+ beq direct
+ sec
+ lda $56
+ sbc bottom
+ tax
+ lda $57
+ sbc bottom+1
+ bne boundary
+ cpx rect+12
+ bcs boundary
+ txa
+ clc
+ adc line
+ tax
+ ldy #2
+ lda ($04),y
+ cmp #$ff
+ beq boundary
+ sta inks,x
+ ldy #0
+ lda ($04),y
+ sta chars,x
+ rts
+boundary
+ jsr drain
+direct
+ jmp emit
+
+; Preserve the interrupted writer's arguments, VM pointers and mapping.
+drain
+ lda count
+ beq idle
+ lda $01
+ pha
+ lda #4
+ sta $01
+ lda $04
+ pha
+ lda $05
+ pha
+ ldx #14
+- lda $50,x
+ pha
+ dex
+ bpl -
+ jsr commit
+ ldx #0
+- pla
+ sta $50,x
+ inx
+ cpx #15
+ bne -
+ pla
+ sta $05
+ pla
+ sta $04
+ pla
+ sta $01
+idle
+ rts
+
+commit
+ ldx #12
+- lda rect,x
+ sta $50,x
+ dex
+ bpl -
+ lda #0
+ sta stride
+ lda $52
+ sta $50
+ lda $53
+ sta $51
+ ldx count
+- clc
+ lda stride
+ adc #40
+ sta stride
+ clc
+ lda $50
+ adc #$40
+ sta $50
+ lda $51
+ adc #1
+ sta $51
+ dex
+ bne -
+ ; The first cell of the old bottom line supplies the initial blank ink.
+ lda bottom
+ sta $5d
+ lda bottom+1
+ sta $5e
+ ldy #0
+ lda ($5d),y
+ sta seed
+ sec
+ lda $5a
+ sbc count
+ clc
+ adc #1
+ sta $5a
+ jsr rowstart
+ lda #<args
+ sta $04
+ lda #>args
+ sta $05
+ lda #0
+ sta cursor
+replay
+ lda $5c
+ sta left
+ lda seed
+ sta $5e
+cellout
+ ldx cursor
+ lda inks,x
+ cmp #$ff
+ bne glyphout
+ jsr blank
+ ldy #0
+ jsr fillblank
+ jmp advanced
+glyphout
+ sta args+2
+ lda chars,x
+ sta args
+ ; Classic emit expects the original glyph address in $54/$55.
+ ldy #0
+ sty $55
+ asl
+ rol $55
+ asl
+ rol $55
+ asl
+ rol $55
+ sta $54
+ lda $55
+ clc
+ adc #$cf
+ sta $55
+ jsr emit
+advanced
+ lda left
+ cmp $5c
+ bne +
+ ldy #0
+ lda ($56),y
+ sta seed
++ clc
+ lda $52
+ adc #8
+ sta $52
+ bcc +
+ inc $53
++ inc $56
+ bne +
+ inc $57
++ inc cursor
+ dec left
+ bne cellout
+ ; Rows in the queue, bitmap and color planes all have a 40-cell
+ ; pitch. Skip the margins without writing into adjacent artwork.
+ dec count
+ beq finished
+ ldx $5c
+ cpx #40
+ beq replay
+- clc
+ lda $52
+ adc #8
+ sta $52
+ bcc +
+ inc $53
++ inc $56
+ bne +
+ inc $57
++ inc cursor
+ inx
+ cpx #40
+ bne -
+ jmp replay
+finished
+ rts
+
+; Source and destination now advance independently by one physical row.
+advancebatch
+ clc
+ lda $52
+ adc #$40
+ sta $52
+ bcc +
+ inc $53
++ inc $53
+ clc
+ lda $50
+ adc #$40
+ sta $50
+ bcc +
+ inc $51
++ inc $51
+ clc
+ lda $56
+ adc #40
+ sta $56
+ bcc +
+ inc $57
++ dec $5a
+ beq +
+ jmp rowstart
++ rts
+
+count .byte 0
+line .byte 0
+used .byte 0
+stride .byte 40
+seed .byte 0
+cursor .byte 0
+left .byte 0
+args .fill 3,0
+bottom .word 0
+rect .fill 13,0
+chars .fill 240,0
+inks .fill 240,$ff
+batchend
+.cerror * > batchbase+$45d,"batch block overflow"

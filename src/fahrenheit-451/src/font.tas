@@ -3,14 +3,16 @@
 
 ; Sparse overlay. $01=4 during bitmap writes, $01=6 during input.
 ; Keep a character tag per screen cell in RAM behind CIA and cartridge I/O.
+*=$0400
+.include "../../telarium/multi.tas"
 *=$08f3
- jsr clear
+ jsr batchclear
 *=$0aa9
- jsr getkey
+ jsr batchkey
 *=$0ab5
- jmp available
+ jmp batchpoll
 *=$0b26
- jsr emit
+ jsr batchemit
  jmp $0b3b
 ; Only this stub enables I/O. Called with Y=0, A=core ink.
 putcolor
@@ -23,8 +25,11 @@ putcolor
  cli
  rts
 .cerror * > $0b3b,"ink stub"
-*=$0c34
- jmp scroll
+fontdelta=0
+*=$0c2d
+ jmp request
+*=$0c30
+.include "../../telarium/row.tas"
 *=$0ca3
  jsr blank
  jmp $0ca9
@@ -77,7 +82,7 @@ available
  lda $0277
  cmp #$85
  bne +
- jsr getkey
+ jsr batchkey
 + lda $c6
  jmp $0aae
 .cerror * > $3e51,"key handler"
@@ -125,10 +130,11 @@ emit
  ldy #0
  lda ($04),y
  sta letter
+ tax
  lda $57
  ora #4
  sta $57
- lda letter
+ txa
  sta ($56),y
  lda $57
  and #$fb
@@ -156,7 +162,7 @@ draw
  rol $55
  sta $54
  lda $55
- clc
+ ; After three ROLs of a zero high byte carry is clear.
  adc #$cf
  sta $55
  ldy #0
@@ -196,33 +202,7 @@ findink
 + rts
 original .byte $0a,$0e,$0f
 
-; Copy tags with the exact same width and stride as the original scroll.
-scroll
- lda $57
- ora #4
- sta $57
- ldy #40
- lda ($56),y
- ldy #0
- sta ($56),y
- lda $57
- and #$fb
- sta $57
- ldy #40
- lda ($56),y
- ldy #0
- sta ($56),y
- ldx mode
- beq copyrow
- jsr sync
-copyrow
- ldy $5d
- .rept 8
- lda ($50),y
- sta ($52),y
- iny
- .endrept
- jmp $0c48
+.include "../../telarium/scroll.tas"
 blank
  jsr tagpage
  ldy #0
@@ -234,15 +214,18 @@ blank
 sync
  ldx mode
  beq synced
+ jsr mapink
+ jmp $0b2c+fontdelta
+mapink
  ldx #2
 - cmp ramp,x
  beq +
  dex
  bpl -
  lda #0
- jmp putcolor
+ rts
 + lda core,x
- jmp putcolor
+ rts
 
 fillblank
  ldx #8

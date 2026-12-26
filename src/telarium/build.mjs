@@ -62,6 +62,7 @@ for(const g of games.filter(x=>x.startsWith(prefix))){
    assert.equal(t.subarray(0x730d,0x7311).toString('hex'),'a4ab83dd')
    t.writeUInt16LE(sym('exitVector'),0x730e)
  }
+ if(!baseOnly)(await import('./inventory.mjs')).inventory(g,t,b)
  t.copy(rom,offset,0x1900)
  // Rama has a second TRILL used when returning from the side B arcade files.
  // Carry runtime patches across, preserving the four original branding bytes.
@@ -82,6 +83,8 @@ for(const g of games.filter(x=>x.startsWith(prefix))){
   assert(code.length<=0x1d00&&code.length>0x1b00)
   assert(rom.subarray(0x3600,0x3d00).every(x=>x===255))
   code.copy(rom,0x3600,0x1600)
+  assert(sym('batchbase')===defs.base+0xc0)
+  code.copy(rom,0xc0,0x1000,0x1000+sym('batchend')-sym('batchbase'))
   fontHooks(rom,defs,sym)
  }
  for(const [i,name] of ['efopen','efclose','efread','efseek','efdeny','efdeny','eftell','efdeny','efdeny'].entries()){

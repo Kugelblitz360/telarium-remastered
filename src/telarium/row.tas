@@ -1,0 +1,33 @@
+; Install in the old per-cell loop. The original kernel still computes
+; the rectangle and clears the exposed line.
+rowstart
+ jmp scroll
+; Y counts bytes (0 = 256). The source is at least 320 bytes above the
+; destination, so a descending copy is safe inside a single scan row.
+rowbytes
+ .rept 8
+ dey
+ lda ($50),y
+ sta ($52),y
+ .endrept
+ tya
+ bne rowbytes
+ rts
+ ; The stack holds the core inks in descending column order. Enter
+ ; with Y=0, pop left to right with I/O visible only for this short loop.
+flushink
+ sei
+ inc $01
+ inc $01
+- pla
+ sta ($56),y
+ iny
+ cpy $5c
+ bne -
+ dec $01
+ dec $01
+ cli
+ jmp bitmaprow
+nextrow
+ jmp advancebatch
+ .fill $0c99+fontdelta-*, $ea

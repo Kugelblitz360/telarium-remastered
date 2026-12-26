@@ -69,3 +69,8 @@ RUN
 ```
 
 Wait for the prompt after a scene change. Use G when offered a game or demo. Use SAVE and RESTORE and select a digit. Ignore instructions to prepare a save disk. Do not transfer saves between formats. Never validate, reformat or add unrelated files to these D81 images. Back up the entire image.
+
+
+## Comparing builds
+
+Use separate checkout directories for v1.0.0 and v1.1.0. The builder preserves existing outputs if the expected bytes change. See [version comparison instructions](V1.1.md) for test commands and the distinction between release measurements and intermediate profiles.

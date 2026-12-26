@@ -32,10 +32,11 @@ emit
  ldy #0
  lda ($04),y
  sta letter
+ tax
  lda $57
  ora #4
  sta $57
- lda letter
+ txa
  sta ($56),y
  lda $57
  and #$fb
@@ -63,7 +64,7 @@ draw
  rol $55
  sta $54
  lda $55
- clc
+ ; After three ROLs of a zero high byte carry is clear.
  adc #$cf
  sta $55
  ldy #0
@@ -103,33 +104,7 @@ findink
 + rts
 originalink .byte $0a,$0e,$0f
 
-; Copy tags with the exact same width and stride as the original scroll.
-scroll
- lda $57
- ora #4
- sta $57
- ldy #40
- lda ($56),y
- ldy #0
- sta ($56),y
- lda $57
- and #$fb
- sta $57
- ldy #40
- lda ($56),y
- ldy #0
- sta ($56),y
- ldx mode
- beq copyrow
- jsr sync
-copyrow
- ldy $5d
- .rept 8
- lda ($50),y
- sta ($52),y
- iny
- .endrept
- jmp $0c48+fontdelta
+.include "scroll.tas"
 blank
  jsr tagpage
  ldy #0
@@ -141,15 +116,18 @@ blank
 sync
  ldx mode
  beq synced
+ jsr mapink
+ jmp $0b2c+fontdelta
+mapink
  ldx #2
 - cmp ramp,x
  beq +
  dex
  bpl -
  lda #0
- jmp $0b2c+fontdelta
+ rts
 + lda core,x
- jmp $0b2c+fontdelta
+ rts
 
 fillblank
  ldx #8

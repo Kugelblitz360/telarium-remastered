@@ -62,7 +62,7 @@ export function accelerate(g,t,rom,files,p,b,defs){
  t.set([76,...addr(sym('fastupper'))],upper)
  t.set([76,...addr(sym('fastlen'))],len)
  if(dict)t.set([172,...addr(sym('fastmatch')),215,...addr(dict+95),214,...addr(dict+181)],dict)
- t.set([172,...addr(sym('drawcache')),174,6,215,...addr(pic+169)],pic)
+ t.set([172,...addr(sym('batchpicture')),174,6,215,...addr(pic+169)],pic)
  fs.writeFileSync(b+'speed.json',JSON.stringify({span,upper,len,pic,dict,...args,cached:cache.size,pics,end:p},null,1))
  }
 }

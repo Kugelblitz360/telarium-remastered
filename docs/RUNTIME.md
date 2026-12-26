@@ -31,6 +31,8 @@ The file vectors implement open, close, read, seek and tell using the existing d
 
 ## Pictures and lettering
 
+Version 1.1 also uses part of the former drive-transfer area. See the [new memory allocations and rendering path](V1.1.md).
+
 [The picture decoder](../src/telarium/picture-codec.mjs) reads height and width at PRG bytes 4 and 5. Width counts multicolor pixels. Each of three planes has a little-endian run count and repeated dimensions. A complete run pair occupies three bytes. The first and last are values. The middle byte carries the first length in its upper nibble and the second in its lower nibble. A single final run uses the first two bytes.
 
 For W by H pixels there are W/4 by H/8 cells. The screen and color planes each supply one byte per cell. The bitmap supplies eight. Cartridge preparation turns column-oriented data into rows for direct copying. A cached picture must fit its bank. The original drawing code remains available for misses. On D81, compressed data reduces serial traffic.

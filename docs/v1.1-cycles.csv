@@ -1,0 +1,49 @@
+Game,Format,Test,Font,Scroll requests,v1.0 cycles,Current cycles,v1.0 seconds,Current seconds,Seconds saved,Percent saved,Speedup factor,Screen match
+Amazon,CRT,Backpack,Original,16,7321290,3918614,7.4309,3.9773,3.4536,46.5,1.868,True
+Amazon,CRT,Backpack,Multicolor,16,8610905,4122157,8.7398,4.1839,4.556,52.1,2.089,True
+Dragonworld,CRT,Beach,Original,7,4988960,1664079,5.0637,1.689,3.3747,66.6,2.998,True
+Dragonworld,CRT,Beach,Multicolor,7,5301177,1741394,5.3806,1.7675,3.6131,67.2,3.044,True
+Fahrenheit 451,CRT,After LOOK,Original,3,1042078,755112,1.0577,0.7664,0.2913,27.5,1.38,True
+Fahrenheit 451,CRT,After LOOK,Multicolor,3,1173490,793043,1.1911,0.8049,0.3861,32.4,1.48,True
+Nine Princes in Amber,CRT,After LOOK,Original,2,970389,822784,0.9849,0.8351,0.1498,15.2,1.179,True
+Nine Princes in Amber,CRT,After LOOK,Multicolor,2,1058732,859781,1.0746,0.8727,0.2019,18.8,1.231,True
+Perry Mason - The Case of the Mandarin Murder,CRT,After LOOK,Original,2,1183825,936443,1.2016,0.9505,0.2511,20.9,1.264,True
+Perry Mason - The Case of the Mandarin Murder,CRT,After LOOK,Multicolor,2,1340645,1000412,1.3607,1.0154,0.3453,25.4,1.34,True
+Rendezvous with Rama,CRT,After LOOK,Original,2,1281049,1218559,1.3002,1.2368,0.0634,4.9,1.051,True
+Rendezvous with Rama,CRT,After LOOK,Multicolor,2,1368858,1288368,1.3894,1.3077,0.0817,5.9,1.062,True
+The Wizard of Oz,CRT,After LOOK,Original,2,869245,731484,0.8823,0.7424,0.1398,15.8,1.188,True
+The Wizard of Oz,CRT,After LOOK,Multicolor,2,949713,766151,0.9639,0.7776,0.1863,19.3,1.24,True
+Treasure Island,CRT,After LOOK,Original,2,972529,822095,0.9871,0.8344,0.1527,15.5,1.183,True
+Treasure Island,CRT,After LOOK,Multicolor,2,1058000,858947,1.0738,0.8718,0.202,18.8,1.232,True
+Amazon,CRT,First,Original,0,1929521,1394112,1.9584,1.415,0.5434,27.7,1.384,True
+Amazon,D81,First,Original,0,1929698,1394193,1.9586,1.4151,0.5435,27.8,1.384,True
+Amazon,D81,Repeat,Original,2,2029282,1481246,2.0597,1.5034,0.5562,27.0,1.37,True
+Amazon,D81,After LOOK,Multicolor,1,2000237,1456105,2.0302,1.4779,0.5523,27.2,1.374,True
+Dragonworld,CRT,First,Original,7,4988960,1664079,5.0637,1.689,3.3747,66.6,2.998,True
+Dragonworld,D81,First,Original,7,4988715,1663842,5.0634,1.6888,3.3747,66.6,2.998,True
+Dragonworld,D81,Repeat,Original,7,4988802,1663411,5.0635,1.6883,3.3752,66.7,2.999,True
+Dragonworld,D81,After LOOK,Multicolor,7,5298030,1740460,5.3774,1.7665,3.6108,67.1,3.044,True
+Fahrenheit 451,CRT,First,Original,0,669186,629212,0.6792,0.6386,0.0406,6.0,1.064,True
+Fahrenheit 451,D81,First,Original,0,669390,629217,0.6794,0.6386,0.0408,6.0,1.064,True
+Fahrenheit 451,D81,Repeat,Original,0,666763,626820,0.6767,0.6362,0.0405,6.0,1.064,True
+Fahrenheit 451,D81,After LOOK,Multicolor,3,1173206,792900,1.1908,0.8048,0.386,32.4,1.48,True
+Nine Princes in Amber,CRT,First,Original,2,1065712,918157,1.0817,0.9319,0.1498,13.8,1.161,True
+Nine Princes in Amber,D81,First,Original,2,8401157,8246689,8.5269,8.3702,0.1568,1.8,1.019,True
+Nine Princes in Amber,D81,Repeat,Original,2,970360,822855,0.9849,0.8352,0.1497,15.2,1.179,True
+Nine Princes in Amber,D81,After LOOK,Multicolor,2,1058716,859920,1.0746,0.8728,0.2018,18.8,1.231,True
+Perry Mason - The Case of the Mandarin Murder,CRT,First,Original,0,765430,752020,0.7769,0.7633,0.0136,1.8,1.018,True
+Perry Mason - The Case of the Mandarin Murder,D81,First,Original,0,765389,752196,0.7768,0.7635,0.0134,1.7,1.018,True
+Perry Mason - The Case of the Mandarin Murder,D81,Repeat,Original,0,765702,751835,0.7772,0.7631,0.0141,1.8,1.018,True
+Perry Mason - The Case of the Mandarin Murder,D81,After LOOK,Multicolor,2,1345872,1002990,1.366,1.018,0.348,25.5,1.342,True
+Rendezvous with Rama,CRT,First,Original,2,1281166,1218492,1.3003,1.2367,0.0636,4.9,1.051,True
+Rendezvous with Rama,D81,First,Original,2,1281187,1218201,1.3004,1.2364,0.0639,4.9,1.052,True
+Rendezvous with Rama,D81,Repeat,Original,2,1281188,1218401,1.3004,1.2366,0.0637,4.9,1.052,True
+Rendezvous with Rama,D81,After LOOK,Multicolor,2,1368897,1288049,1.3894,1.3073,0.0821,5.9,1.063,True
+The Wizard of Oz,CRT,First,Original,0,754801,731296,0.7661,0.7422,0.0239,3.1,1.032,True
+The Wizard of Oz,D81,First,Original,0,8613551,8557579,8.7425,8.6857,0.0568,0.6,1.007,True
+The Wizard of Oz,D81,Repeat,Original,0,651684,628594,0.6614,0.638,0.0234,3.5,1.037,True
+The Wizard of Oz,D81,After LOOK,Multicolor,2,950063,766138,0.9643,0.7776,0.1867,19.4,1.24,True
+Treasure Island,CRT,First,Original,2,1073040,923305,1.0891,0.9371,0.152,14.0,1.162,True
+Treasure Island,D81,First,Original,2,8866521,8707261,8.9993,8.8376,0.1616,1.8,1.018,True
+Treasure Island,D81,Repeat,Original,2,971808,822561,0.9864,0.8349,0.1515,15.4,1.181,True
+Treasure Island,D81,After LOOK,Multicolor,2,1058263,859063,1.0741,0.8719,0.2022,18.8,1.232,True

@@ -1,13 +1,20 @@
-# Telarium Remastered v1.0.0
+# Telarium Remastered v1.1.0
 
-Developer source edition for six Telarium and two Windham Classics adventures on the Commodore 64.
+This developer release builds all eight C64 adventures for EasyFlash and the Commodore 1581. Supply the same 32 original disk sides used by v1.0.0. The archive contains source, build tools, tests, documentation and hashes. Game media and personal saves stay out of the repository.
 
-- Build a standalone EasyFlash cartridge and a single 1581 disk image per title from four matching original sides.
-- Study the SAL rule format, TRILL virtual machine, graphics, font rendering, native accelerators and persistent saves.
-- Inspect the game-specific fixes and regenerate the alternate multicolor font from Python.
-- Verify 32 input and 16 output SHA-256 digests. Both formats of all eight titles have been played to completion in VICE.
+## Changes since v1.0.0
 
-Start with README.md and docs/BUILD.md. The verified build environment is Windows. See docs/MEDIA.md for required filenames and fingerprints, docs/TESTING.md for coverage and CREDITS.md for attribution.
+- Native 6502 code scans carried objects and resolves vocabulary names. Each game retains its own item order and special cases.
+- Bitmap scrolling moves rows of pixels, tracks character identity for F1 and writes multicolor ink in batches.
+- The renderer groups up to six consecutive line moves. TRILL keeps control of line wrapping, page breaks and input.
+- The source includes PAL test runners, a 48-case comparison and a verification record for all 16 output images.
 
-Source and documentation only. Bring your own game disks, manuals and development tools. No separate save disk is required.
+In PAL VICE with multicolor text on EasyFlash, Amazon's 13-item backpack went from 8.74 to 4.18 seconds. Dragonworld's five-item beach inventory went from 5.38 to 1.77 seconds. These are command timings. They do not predict the duration of a complete game.
 
+## Upgrading and testing
+
+Use a fresh build directory. Keep old writable images, which contain your saved positions. No save conversion or automatic migration is included. The initial D81 inventory may still take about nine seconds in Amber, Oz and Treasure Island.
+
+All eight adventures reached successful endings on both formats in the v1.0 campaign. Version 1.1 received targeted PAL tests in VICE with both fonts, including all three opening MORE prompts in Oz on cartridge. Full playthroughs and NTSC tests were not repeated for this version. No physical hardware verification is claimed.
+
+See docs/BUILD.md for installation, docs/V1.1.md for implementation details and docs/BENCHMARKS.md for results. Use the original manuals, maps and inserts when playing. They contain clues absent from the game files.

@@ -16,8 +16,8 @@
     ],
     "title": "Amazon",
     "outputs": {
-      "crt": "308c5d623e497d7e4c22bb29cb444183a3eaa69bb9ae1e0a99153ee5cbae7ce2",
-      "d81": "ba48e31772695c57f5007f63067a1e19c2b76c74a1df572baee524cc9e17f056"
+      "crt": "28570c60ce01d0099fbca44bf68c4507301edb6f73de99551ada560af132d64b",
+      "d81": "5eaca7def1c903ac792e253622de7bafd8ed40c965aa353a98ad486ef9e8d260"
     }
   },
   "dragonworld": {
@@ -37,8 +37,8 @@
     ],
     "title": "Dragonworld",
     "outputs": {
-      "crt": "acc25053ab2953be40414dcf3fecd9e1d2ab646c45481def47b418cca620771a",
-      "d81": "bf1171d416f6724c26b182f61941d4ecaafddc52ac00c4be34acd1d3419e8485"
+      "crt": "b780904ddea790f328b71495827cbbc240cc82299e9232902b730d944665b5c0",
+      "d81": "e5b98e9f29705dae7b33a757ad9ad2fb8eafb06258e402c8b5c816a6f3189559"
     }
   },
   "fahrenheit-451": {
@@ -57,8 +57,8 @@
       "38a39d7d3c25745e979cf79e0cbf17f5db00476a58b03876eb211be4d07c9976"
     ],
     "outputs": {
-      "crt": "f33adef82a7f14e68db4c5c0be6adb595592def735f41bd752310bb9936940c1",
-      "d81": "abf362333b8bf7c1782edc50dcec6f08a87379457413df87a21eb4c3976d1be9"
+      "crt": "7c8267e832a2792ca493c3bf51fc5585aaac716a2b9920cda1103612f87093ef",
+      "d81": "42b3bbbdbc89b433220baac0065a0bbb9a37c8aff62458d4a1f1209c5ccde68e"
     }
   },
   "nine-princes-in-amber": {
@@ -78,8 +78,8 @@
     ],
     "title": "Nine Princes in Amber",
     "outputs": {
-      "crt": "7247eb39713435d35b8effa953c9b8b61263960b8d581082ee39aa4d910c8e23",
-      "d81": "fc53c1a457f5dc3b973f8154876ef74eb3cfa2e824fd6b1e8e2325b9ad3913ad"
+      "crt": "86af0cf02d339f580ef2248b1d100421080332b863d88b3c2daed62d3c0387f1",
+      "d81": "74bf38d60018b0392d4b85c15ae1829a068e73bce49e0b680b513ed6ad5ef183"
     }
   },
   "perry-mason": {
@@ -99,8 +99,8 @@
     ],
     "title": "Perry Mason - The Case of the Mandarin Murder",
     "outputs": {
-      "crt": "c257e78cdd1d077fda110c61fa19709363208f5b1c2b1de2700401b0ef35aa6e",
-      "d81": "a1bca3cef7b36a8ef2fcba0cb4f872a7bd06523f82bc41082b36695640e66755"
+      "crt": "42e8a51f65478fc713cbcdc82fbae1ec9fadff109b92da40d0f62eb186d4a02e",
+      "d81": "a03ccda9cbb37b3656a5726b6ed203462aa0c6af5df1aa4d558ce277a3dc4130"
     }
   },
   "rendezvous-with-rama": {
@@ -120,8 +120,8 @@
     ],
     "title": "Rendezvous with Rama",
     "outputs": {
-      "crt": "7630200dcf276b68550cdc58b328fc00f79745d83f9af8fedcc70a5ee65b0204",
-      "d81": "2d8e5ccef3c53055f304a33aad24ecdf0deddb2052df2d8f1fe56bd6600dabef"
+      "crt": "f592949a99d13278e73a830a0fdd332e23eb3b0cd8564e29bee45cf6588e49f3",
+      "d81": "8e74b6297e70e8830fe17c76f7bd25e77cc7256b9162f93bbc20696b056bdbc8"
     }
   },
   "wizard-of-oz": {
@@ -141,8 +141,8 @@
     ],
     "old": false,
     "outputs": {
-      "crt": "2ec2a00803631e39c92bda0c697b226b82dee3c5cb9e0561735456be80ff0f15",
-      "d81": "46f8faa67581cc0c500c4567683b4205fef7eddcf5599cc44c1edfb9f267741b"
+      "crt": "9386f5520d286731389850b77b606c6866e4d922aff9574f2cd74600898cc484",
+      "d81": "39e3f0c1be84312158d4b3acd14235a327ecf5a3a4e728a57692a23229cff632"
     }
   },
   "treasure-island": {
@@ -162,8 +162,8 @@
     ],
     "old": false,
     "outputs": {
-      "crt": "6f42629946eced4801697198835be201a78c1e86dda736992244afb8c06812eb",
-      "d81": "5891ccd3f915eff0fbcf0d461b5a95d8de88fd3f09ab2b11c644e30556edab45"
+      "crt": "777e2922cd6b8800a2733a02efd2b379935d1c34a3d3930220a0d26500790575",
+      "d81": "040892bf9224dfa5e1e174a61c298d12f55699dcd3c8dc08ee31d54bc61ed5af"
     }
   }
 }

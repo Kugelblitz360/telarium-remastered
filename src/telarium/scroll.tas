@@ -1,0 +1,54 @@
+; $56 is the destination screen pointer. Borrow the old cell offset
+; and blank ink ($5d/e) until the kernel initializes them at $0c9d.
+scroll
+ clc
+ lda $56
+ adc stride
+ sta $5d
+ lda $57
+ adc #0
+ ora #4
+ sta $5e
+ jsr tagpage
+ ldy $5c
+- dey
+ lda ($5d),y
+ sta ($56),y
+ tya
+ bne -
+ jsr tagpage
+ lda $5e
+ and #$fb
+ sta $5e
+ ldy $5c
+- dey
+ lda ($5d),y
+ sta ($56),y
+ ldx mode
+ beq +
+ ; Reconstruct the core ink even for stale cells, exactly as before.
+ jsr mapink
+ pha
++ tya
+ bne -
+ ldx mode
+ beq bitmaprow
+ jmp flushink
+bitmaprow
+ ; Width 32 needs exactly one page. Widths 33..40 need a tail.
+ lda $5c
+ asl
+ asl
+ asl
+ tay
+ bcc tail
+ beq tail
+ ; Copy the short high part first. rowbytes leaves Y=0 for 256.
+ inc $51
+ inc $53
+ jsr rowbytes
+ dec $51
+ dec $53
+tail
+ jsr rowbytes
+ jmp nextrow

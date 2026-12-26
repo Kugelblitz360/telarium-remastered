@@ -7,7 +7,7 @@ import {execFileSync} from 'node:child_process'
 import {hash} from './compare.mjs'
 // Compile the selected handler translations as sparse blocks. Emit a
 // one-shot installer in unused bank-zero ROMH, separate from packed TRILL.
-export function install(rom,trill,fast){
+export function install(rom,trill,fast,cachetarget){
  assert.equal(hash(trill),'55da56da370bad3c6f87b79510cf9a998cf66c6b5682991c80c98a3735e211b9')
  // Recognize TRILL's byte-variable predicate idiom. Compile the VM
  // comparison and its two branch continuations into a direct 6502 test.
@@ -33,7 +33,7 @@ export function install(rom,trill,fast){
   const source='../c64_mc_aa_font.py'
   assert.equal(hash(fs.readFileSync(source)),'6b0a42d3e6804f5abc85da76ad2d201f9cbac80fbf5c207969425fda97448780')
   execFileSync(process.env.BUILD_PYTHON,['-I','-B','-c',"import runpy;from pathlib import Path;runpy.run_path('"+source+"')['export_charset'](Path('build/aa.bin'))"])
-  execFileSync(process.env.TASS,['-q','-B','-n','-l','build/font.lbl','-o','build/font.bin','src/font.tas'],{stdio:'inherit'})
+  execFileSync(process.env.TASS,['-q','-B','-n','-l','build/font.lbl','-D','cachetarget='+cachetarget,'-o','build/font.bin','src/font.tas'],{stdio:'inherit'})
   inputs.push('font')
  }
  if(fast===9){
@@ -47,6 +47,12 @@ export function install(rom,trill,fast){
  for(let i=0;i<a.length-2;){
   const n=a.readUInt16LE(i),addr=a.readUInt16LE(i+2)
   assert(n&&addr>=end&&(addr+n<=0x8144||input==='font'||(input==='save'&&addr===0xdf00))&&i+n+4<=a.length)
+  if(addr===0x400&&input==='font'){
+   assert(addr+n<=0x85d)
+   a.copy(rom,addr-0x340,i+4,i+4+n)
+   i+=n+4
+   continue
+  }
   if(addr>=0xb600&&input==='font'){
    const dest=addr===0xb600?0x3600:0x3800+addr-0xd300
    assert(dest>=0x3600&&dest+n<=0x3d00)

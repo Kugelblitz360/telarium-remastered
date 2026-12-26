@@ -168,6 +168,11 @@ ioend
 .here
 
 .if withfont
+*=$f000
+.logical base+$c0
+cachetarget=drawcache
+.include "multi.tas"
+.here
 *=$f600
  lda #$33
  sta $01
@@ -181,6 +186,10 @@ ioend
  lda #$37
  sta $01
  rts
+*=$f700
+.logical $0c30+fontdelta
+.include "row.tas"
+.here
 *=$f800
 .include "font.tas"
 .endif

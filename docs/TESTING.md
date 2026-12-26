@@ -1,8 +1,10 @@
 # Verification record
 
-All eight games were played to completion in VICE on both EasyFlash and D81 during development. For this source edition we rebuilt the images and compared all 16 files byte for byte by SHA-256 with that tested package. The rebuild checks reproducibility. It does not replay the games.
+## Version 1.1.0
 
-## Recorded playthroughs
+The [PAL comparison](BENCHMARKS.md) covers 48 paired inventory checks. Targeted command and F1 checks ran on 16 images. The [multi-line tests](MULTILINE.md) cover matched clock times in Rama and three MORE prompts in Oz. The complete playthroughs and power-cycle checks below belong to v1.0.0.
+
+## Version 1.0.0 playthroughs
 
 The first six titles have NTSC cartridge runs and PAL and NTSC disk runs. The two Windham Classics walkthroughs used PAL for both formats. These are emulator results for selected routes. They do not establish coverage of every puzzle branch, difficulty or physical device.
 
@@ -28,4 +30,3 @@ Run `python tests/check_release.py` from the repository root to check the manife
 5. For a bug report include the game ID, source digest, emulator revision, video standard, format and shortest command sequence that reproduces the problem. Keep game files and RAM dumps private.
 
 Separate PAL and NTSC save tests checked restoration in a fresh emulator process on both formats, including comparison of saved state bytes. A successful cold restore alone says nothing about whether an entire route was tested on that video standard.
-

@@ -176,7 +176,7 @@ bridge
  cli
  jmp $1900
 .if fast >= 4
-drawhook .byte $ac,<drawcache,>drawcache,$ae,6,$d7,$f4,$6a
+drawhook .byte $ac,<$0400,>$0400,$ae,6,$d7,$f4,$6a
 .endif
 .if fast >= 3
 hookmatch .byte $ac,<fastmatch,>fastmatch,$d7,$f3,$4d,$d6,$49,$4e
