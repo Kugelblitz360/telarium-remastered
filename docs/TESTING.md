@@ -1,5 +1,14 @@
 # Verification record
 
+## Version 1.2.0
+
+Targeted scene tests in VICE x64sc 3.10 passed on PAL and NTSC, with drive 8 disabled for EasyFlash and true 1581 emulation for D81. The tests supplied keyboard input and resumed checkpoints reached through play. They used no room selectors or direct game-state edits.
+
+- Dragonworld reached the mirror hall with the fork. SOUND FORK shattered the mirrors. The cupola refused USE FORK after DROP FORK, accepted it after GET FORK and remembered the break. The 25 SID frequency pairs in the successful cupola sequence matched across the four runs. The two refusals produced no fork tone. The mirror hall started at $70C0. On PAL, D81 continued for two additional frequency changes before the transition.
+- Fahrenheit 451 showed the closed and open descriptions, recognized a second OPEN GRATE and allowed passage through the pipe to the plaza. NYC-645 returned the recovered slogan. NYC-635, NYC-655 and NYC-555 retained their previous messages.
+
+[Reproduction steps and binary checks](STORY-FIXES.md) cover the updated modules. These checks do not constitute full playthroughs or hardware validation. The other twelve output hashes are unchanged.
+
 ## Version 1.1.0
 
 The [PAL comparison](BENCHMARKS.md) covers 48 paired inventory checks. Targeted command and F1 checks ran on 16 images. The [multi-line tests](MULTILINE.md) cover matched clock times in Rama and three MORE prompts in Oz. The complete playthroughs and power-cycle checks below belong to v1.0.0.

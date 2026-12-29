@@ -73,4 +73,4 @@ Wait for the prompt after a scene change. Use G when offered a game or demo. Use
 
 ## Comparing builds
 
-Use separate checkout directories for v1.0.0 and v1.1.0. The builder preserves existing outputs if the expected bytes change. See [version comparison instructions](V1.1.md) for test commands and the distinction between release measurements and intermediate profiles.
+Use separate checkout directories when comparing releases. After building Dragonworld and Fahrenheit 451 for v1.2.0, run `python tests/story.py` to check the four corrected modules across both formats. See [the story checks](STORY-FIXES.md). The builder preserves existing outputs if the expected bytes change. See [version comparison instructions](V1.1.md) for test commands and the distinction between release measurements and intermediate profiles.

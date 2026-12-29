@@ -1,20 +1,25 @@
-# Telarium Remastered v1.1.0
+# Telarium Remastered v1.2.0
 
-This developer release builds all eight C64 adventures for EasyFlash and the Commodore 1581. Supply the same 32 original disk sides used by v1.0.0. The archive contains source, build tools, tests, documentation and hashes. Game media and personal saves stay out of the repository.
+This source release fixes four issues in Dragonworld and Fahrenheit 451 on EasyFlash and Commodore 1581. The other six games build byte-for-byte identically to v1.1.0.
 
-## Changes since v1.0.0
+## Dragonworld
 
-- Native 6502 code scans carried objects and resolves vocabulary names. Each game retains its own item order and special cases.
-- Bitmap scrolling moves rows of pixels, tracks character identity for F1 and writes multicolor ink in batches.
-- The renderer groups up to six consecutive line moves. TRILL keeps control of line wrapping, page breaks and input.
-- The source includes PAL test runners, a 48-case comparison and a verification record for all 16 output images.
+- The crystal cupola now checks that you are carrying the tuning fork. Dropping it prevents the action. Retrieving it lets you break the crystal once.
+- Three references in the mirror hall and cupola now load DGWTFORK. The original SID sound data is unchanged.
 
-In PAL VICE with multicolor text on EasyFlash, Amazon's 13-item backpack went from 8.74 to 4.18 seconds. Dragonworld's five-item beach inventory went from 5.38 to 1.77 seconds. These are command timings. They do not predict the duration of a complete game.
+## Fahrenheit 451
 
-## Upgrading and testing
+- Examining the grate or leaves after opening the grate now reveals the exposed drainpipe. Opening the grate twice gives the original already-open response.
+- DIAL NYC-645 restores the missing thought for the day. The neighboring messages and NYC-555 remain available.
 
-Use a fresh build directory. Keep old writable images, which contain your saved positions. No save conversion or automatic migration is included. The initial D81 inventory may still take about nine seconds in Amber, Oz and Treasure Island.
+## Documentation and checks
 
-All eight adventures reached successful endings on both formats in the v1.0 campaign. Version 1.1 received targeted PAL tests in VICE with both fonts, including all three opening MORE prompts in Oz on cartridge. Full playthroughs and NTSC tests were not repeated for this version. No physical hardware verification is claimed.
+The text editions of Easter Eggs and other Secrets and Game Bugs fixed cover all eight adventures. The technical notes explain the SAL edits and how to reproduce them. Run `python tests/story.py` after building the two affected titles to check the four image hashes and compare the corrected modules across formats.
 
-See docs/BUILD.md for installation, docs/V1.1.md for implementation details and docs/BENCHMARKS.md for results. Use the original manuals, maps and inserts when playing. They contain clues absent from the game files.
+Targeted gameplay checks passed in PAL and NTSC VICE on both formats, including SID register traces. These were scene checks, not new full playthroughs. Physical hardware was not tested.
+
+## Building and upgrading
+
+Use the [build guide](https://github.com/Kugelblitz360/telarium-remastered/blob/v1.2.0/docs/BUILD.md) and supply your own matching disk sides. The source archive includes the tools, documentation, tests, font generator and input checksums. No game images, extracted game files, screenshots, saved positions or emulator ROMs are included.
+
+Build into a fresh directory. Keep your previous writable images because they contain your saves. No automatic migration is provided.

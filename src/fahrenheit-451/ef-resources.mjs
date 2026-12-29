@@ -1,3 +1,4 @@
+import {story} from '../telarium/story-fixes.mjs'
 // Lay out unique PRGs once, retaining a record for each logical alias.
 // Test reads across chip boundaries before installing executable code.
 
@@ -32,11 +33,12 @@ const blobs=new Map(),entries=[],keys=new Set()
 for(const side of 'ABCD'){
  const d=disk('T0'+side)
  for(const x of d.files){
-  const {name,data,type,sha}=x,key=side+':'+name
+  const data=story(x.name,x.data),sha=hash(data)
+  const {name,type}=x,key=side+':'+name
   assert(!keys.has(key)&&name.length<=12&&name===name.toUpperCase())
   keys.add(key)
   assert.equal(x.status,'OK')
-  assert.equal(hash(data),sha)
+  assert.equal(hash(x.data),x.sha)
   source+=data.length
   const tag=kind(name,data)
   if(!blobs.has(sha)){
@@ -119,13 +121,13 @@ for(const side of 'ABCD')for(const x of disk('T0'+side).files){
  const row=found.get(side+':'+x.name)
  const off=row.readUIntLE(14,3),size=row.readUInt16LE(17)
  assert.equal(row[1],x.type)
- assert(fetch(off,size).equals(x.data))
+ assert(fetch(off,size).equals(story(x.name,x.data)))
  if((off>>13)!==((off+size-1)>>13))splits++
  // Logical reads hide the two-byte PRG prefix.
  let cursor=2
  for(const n of [4,1,252,254,256,1024,65535]){
   const count=Math.min(size-cursor,n)
-  assert(fetch(off+cursor,count).equals(x.data.subarray(cursor,cursor+count)))
+  assert(fetch(off+cursor,count).equals(story(x.name,x.data).subarray(cursor,cursor+count)))
   cursor+=count
  }
  assert.equal(cursor,size)

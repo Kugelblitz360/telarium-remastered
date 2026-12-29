@@ -27,5 +27,5 @@ Spinnaker Software published these adventures under the Telarium (formerly Trill
 
 ## Scope of this release
 
-This independent project claims no ownership of the original works, engine, story data, illustrations, music or trademarks. Supply your own matching media. No license for the original games is granted here. No redistribution license for the new sources or supplied font has been selected for this review edition.
+This independent project claims no ownership of the original works, engine, story data, illustrations, music or trademarks. Supply your own matching media. No license for the original games is granted here. See the repository’s [MIT License](LICENSE) for project code. Third-party material remains subject to its own terms.
 
